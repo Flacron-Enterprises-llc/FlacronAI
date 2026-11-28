@@ -412,8 +412,17 @@ for review and does not answer export compliance. CFBundleVersion = 100 + run nu
 **Purchases:** Apple In-App Purchase, mirroring Play Billing. App Store Connect group "FlacronAI Plans" (22629374):
 `com.flacronenterprises.flacronai.agency.monthly` ($99.99, level 1), `...agency.annual` ($959.99), `...professional.monthly`
 ($39.99, level 2), `...professional.annual` ($384.99). The nearest Apple price points to the web's $959.88 / $383.88 are used.
-Until the backend has the Apple settings (`APPLE_IAP_*`, root CAs — PR #42) the Subscription screen shows
-"Subscriptions coming soon" and offers nothing to buy.
+**Backend (live 2026-11-28):** PR #42 merged (`e9b04ae`; bundles Apple Root CA G3/G2) and deployed to AWS ECS (task
+definition `flacronai-backend:20`), Azure and IBM. Apple settings on the task definition: `APPLE_IAP_BUNDLE_ID`,
+`APPLE_IAP_APP_APPLE_ID` 6808749558, `APPLE_IAP_ISSUER_ID`, `APPLE_IAP_KEY_ID` JN57XHVG79 (team In-App Purchase key, secret
+`flacronai/production/apple-iap`), four `APPLE_IAP_PRODUCT_*`; App Review demo account added to `STORE_SANDBOX_TESTER_EMAILS`.
+Verified: `GET /billing/store/catalog?platform=ios` returns the four products for the demo account; App Store Server
+Notifications V2 (production + sandbox) → `/api/v1/billing/store/notifications/apple`; Apple's sandbox test notification
+was delivered with `SUCCESS` (the route returns 200 only after verifying Apple's signature).
+
+**Subscription review screenshot:** `.github/workflows/ios-iap-review-shot.yml` runs the real app (Release build) in the iOS
+simulator with a StoreKit test session (`.github/ios-iap-shot/FlacronAI.storekit`, same product ids / group / USD prices as
+App Store Connect), signs in as the demo account and captures the Subscription screen.
 
 **Info.plist (verified in build 101):** NSCameraUsageDescription, NSPhotoLibraryUsageDescription only; URL schemes
 `flacronai`, the bundle id and the Google iOS client. No local-network, location, microphone, tracking or Face ID keys.

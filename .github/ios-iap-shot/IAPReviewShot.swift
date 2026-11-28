@@ -36,7 +36,10 @@ final class IAPReviewShot: XCTestCase {
 
         app.open(URL(string: "flacronai://subscription")!)
         let price = app.staticTexts.matching(NSPredicate(format: "label CONTAINS '$39.99'")).firstMatch
-        XCTAssertTrue(price.waitForExistence(timeout: 120), "Apple prices shown")
+        let shown = price.waitForExistence(timeout: 120)
+        let labels = app.staticTexts.allElementsBoundByIndex.prefix(60).map { $0.label }
+        print("SCREEN_TEXT: " + labels.joined(separator: " | "))
+        XCTAssertTrue(shown, "Apple prices shown")
         sleep(4)
         attach("subscription-1")
         app.swipeUp()

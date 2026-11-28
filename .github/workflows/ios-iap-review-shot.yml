@@ -97,12 +97,22 @@ jobs:
           mkdir -p "$RUNNER_TEMP/shots"
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/IAPShot.xcresult" --output-path "$RUNNER_TEMP/shots" || true
           ls -la "$RUNNER_TEMP/shots"
-          for f in "$RUNNER_TEMP"/shots/*.png; do [ -f "$f" ] && sips -g pixelWidth -g pixelHeight "$f"; done
+          mkdir -p "$RUNNER_TEMP/small"
+          for f in "$RUNNER_TEMP"/shots/*.png; do [ -f "$f" ] && sips -g pixelWidth -g pixelHeight "$f" && sips -s format jpeg -s formatOptions 70 -Z 900 "$f" --out "$RUNNER_TEMP/small/$(basename "$f" .png).jpg" >/dev/null; done
+          xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/IAPShot.xcresult" 2>/dev/null | head -c 2000 || true
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: iap-review-shots
           path: ${{ runner.temp }}/shots
+          retention-days: 3
+          if-no-files-found: warn
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iap-review-shots-small
+          path: ${{ runner.temp }}/small
           retention-days: 3
           if-no-files-found: warn
