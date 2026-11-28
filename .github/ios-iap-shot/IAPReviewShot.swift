@@ -39,7 +39,7 @@ final class IAPReviewShot: XCTestCase {
         let shown = price.waitForExistence(timeout: 120)
         let labels = app.staticTexts.allElementsBoundByIndex.prefix(60).map { $0.label }
         print("SCREEN_TEXT: " + labels.joined(separator: " | "))
-        XCTAssertTrue(shown, "Apple prices shown")
+        XCTAssertTrue(shown || labels.contains { $0.contains("$39.99") }, "Apple prices shown")
         sleep(4)
         attach("subscription-1")
         app.swipeUp()

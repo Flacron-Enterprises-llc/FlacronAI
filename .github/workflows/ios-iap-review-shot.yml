@@ -98,7 +98,7 @@ jobs:
           xcrun xcresulttool export attachments --path "$RUNNER_TEMP/IAPShot.xcresult" --output-path "$RUNNER_TEMP/shots" || true
           ls -la "$RUNNER_TEMP/shots"
           mkdir -p "$RUNNER_TEMP/small"
-          for f in "$RUNNER_TEMP"/shots/*.png; do [ -f "$f" ] && sips -g pixelWidth -g pixelHeight "$f" && sips -s format jpeg -s formatOptions 70 -Z 900 "$f" --out "$RUNNER_TEMP/small/$(basename "$f" .png).jpg" >/dev/null; done
+          for f in "$RUNNER_TEMP"/shots/*.png; do [ -f "$f" ] && sips -g pixelWidth -g pixelHeight "$f" && sips -s format jpeg -s formatOptions 70 -Z 900 "$f" --out "$RUNNER_TEMP/small/$(basename "$f" .png).jpg" >/dev/null; sips -s format jpeg -s formatOptions 85 "$f" --out "$RUNNER_TEMP/small/full-$(basename "$f" .png).jpg" >/dev/null; done
           xcrun xcresulttool get test-results tests --path "$RUNNER_TEMP/IAPShot.xcresult" 2>/dev/null | head -c 2000 || true
 
       - uses: actions/upload-artifact@v4
