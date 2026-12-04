@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { openCookiePreferences } from '../utils/cookieConsent.js';
+import { APP_STORE_LINKS } from '../config/appStoreLinks.js';
 
 const TikTokIcon = () => (
   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
@@ -117,6 +118,22 @@ const Footer = () => {
               <span className="text-xs text-white/70 font-medium">Powered by</span>
               <span className="text-xs bg-white/15 text-white border border-white/30 px-2 py-0.5 rounded font-semibold">FLACRON ENGINE</span>
             </div>
+            {APP_STORE_LINKS.length > 0 && (
+              <div className="mt-6">
+                <h4 className="text-white font-semibold text-sm mb-3">Get the app</h4>
+                <ul className="flex flex-wrap items-center gap-3">
+                  {APP_STORE_LINKS.map(store => (
+                    <li key={store.id}>
+                      <a href={store.href} target="_blank" rel="noopener noreferrer"
+                        className="inline-block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                        <img src={store.badgeSrc} alt={store.label} width={store.width} height={store.height}
+                          loading="lazy" decoding="async" className="block h-14 w-auto max-w-full" />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
 
           {/* Product & Company links */}
