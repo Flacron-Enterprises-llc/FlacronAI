@@ -103,9 +103,12 @@ function Probe() {
   return null;
 }
 
+// Recovery retries without real waiting (production: RECOVERY_DELAYS_MS, about 20 s).
+const FAST_RECOVERY = [0, 0, 0];
+
 function mount(adapter: StoreAdapter, api: ReturnType<typeof makeApi>) {
   return render(
-    <BillingProvider adapter={adapter} api={api as never}>
+    <BillingProvider adapter={adapter} api={api as never} recoveryDelaysMs={FAST_RECOVERY}>
       <Probe />
     </BillingProvider>
   );
@@ -162,6 +165,123 @@ it('cancellation and store errors show honest messages and grant nothing', async
   expect(probe.current?.state.notice?.text).toMatch(/approval/i);
   expect(api.verify).not.toHaveBeenCalled();
   expect(adapter.finish).not.toHaveBeenCalled();
+});
+
+describe('purchase recovery (App Review 2.1(b), iPadOS 27)', () => {
+  const retryable = () => new ApiRequestError('not confirmed', { status: 503, code: 'STORE_NOT_CONFIGURED', category: 'transient_server', retryable: true });
+  const activeStore = (productId = 'test.pro') =>
+    statusFixture({
+      tier: 'professional',
+      canPurchaseInApp: false,
+      purchaseBlockedReason: 'STORE_SUBSCRIPTION_ACTIVE',
+      store: { platform: 'ios', productId, tier: 'professional', period: 'monthly', state: 'active', expiresAt: null, autoRenew: true, isTest: true, renewsToTier: null, renewsToPeriod: null, active: true },
+    });
+
+  it('StoreKit reports an error but the purchase completed: the unfinished transaction is confirmed, no error shown', async () => {
+    const getAvailablePurchases = jest
+      .fn<Promise<StorePurchase[]>, []>()
+      .mockResolvedValueOnce([]) // start-up reconciliation
+      .mockResolvedValueOnce([]) // first check right after the error: not there yet
+      .mockResolvedValue([purchaseFixture({ transactionId: '8100' })]);
+    const { adapter, errored } = makeAdapter({ getAvailablePurchases });
+    const api = makeApi();
+    await mount(adapter, api);
+    await waitFor(() => expect(probe.current?.availability).toBe('ready'));
+    await act(async () => {
+      await probe.current!.purchase(probe.current!.state.offers[0]);
+    });
+    await act(async () => {
+      errored[0]({ kind: 'unknown', productId: null });
+    });
+    await waitFor(() => expect(probe.current?.state.notice?.tone).toBe('success'));
+    expect(api.verify).toHaveBeenCalledWith(expect.objectContaining({ transactionId: '8100', productId: 'test.pro' }));
+    expect(adapter.finish).toHaveBeenCalledTimes(1);
+    expect(probe.current?.state.status?.tier).toBe('professional');
+    expect(probe.current?.state.verifying).toBe(false);
+  });
+
+  it('the purchase call throws, and the server already has the plan from the App Store notification', async () => {
+    const { adapter } = makeAdapter({ requestSubscription: jest.fn(() => Promise.reject({ code: 'unknown' })) });
+    const api = makeApi();
+    await mount(adapter, api);
+    await waitFor(() => expect(probe.current?.availability).toBe('ready'));
+    api.getStatus.mockResolvedValue(activeStore());
+    await act(async () => {
+      await probe.current!.purchase(probe.current!.state.offers[0]);
+    });
+    expect(probe.current?.state.notice).toEqual({ tone: 'success', text: 'Your subscription is active on this account.' });
+    expect(probe.current?.state.status?.tier).toBe('professional');
+  });
+
+  it('server cannot confirm at first: retried (idempotently) before any error, then succeeds', async () => {
+    const { adapter, updated } = makeAdapter();
+    const api = makeApi();
+    await mount(adapter, api);
+    await waitFor(() => expect(probe.current?.availability).toBe('ready'));
+    api.verify.mockRejectedValueOnce(retryable()).mockRejectedValueOnce(retryable());
+    await act(async () => {
+      updated[0](purchaseFixture({ transactionId: '8200' }));
+    });
+    await waitFor(() => expect(probe.current?.state.notice?.tone).toBe('success'));
+    expect(api.verify).toHaveBeenCalledTimes(3);
+    expect(adapter.finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('only after the whole window does "couldn\'t confirm yet" appear; nothing finished or granted', async () => {
+    const { adapter, updated } = makeAdapter();
+    const api = makeApi();
+    await mount(adapter, api);
+    await waitFor(() => expect(probe.current?.availability).toBe('ready'));
+    api.verify.mockRejectedValue(retryable());
+    await act(async () => {
+      updated[0](purchaseFixture({ transactionId: '8300' }));
+    });
+    await waitFor(() => expect(probe.current?.state.notice?.text).toMatch(/couldn't confirm your purchase yet/));
+    expect(api.verify.mock.calls.length).toBe(1 + FAST_RECOVERY.length - 1);
+    expect(adapter.finish).not.toHaveBeenCalled();
+    expect(probe.current?.state.status?.tier).toBe('starter');
+  });
+
+  it('a real failure with no transaction anywhere still shows the store error after the window', async () => {
+    const { adapter, errored } = makeAdapter();
+    const api = makeApi();
+    await mount(adapter, api);
+    await waitFor(() => expect(probe.current?.availability).toBe('ready'));
+    const checksBefore = (adapter.getAvailablePurchases as jest.Mock).mock.calls.length;
+    await act(async () => {
+      errored[0]({ kind: 'unknown', productId: 'test.pro' });
+    });
+    await waitFor(() => expect(probe.current?.state.notice?.text).toMatch(/couldn't be completed/));
+    expect((adapter.getAvailablePurchases as jest.Mock).mock.calls.length - checksBefore).toBe(FAST_RECOVERY.length);
+    expect(api.verify).not.toHaveBeenCalled();
+  });
+
+  it('a plan-change cancellation is not "confirmed" by the plan the user already has', async () => {
+    const owned = purchaseFixture({ transactionId: '8400', productId: 'test.pro' });
+    const { adapter, errored } = makeAdapter({ getAvailablePurchases: jest.fn(() => Promise.resolve([owned])) });
+    const api = makeApi({ status: activeStore('test.pro') });
+    api.verify.mockResolvedValue({ ...activeStore('test.pro'), verified: true, entitled: true, subscription: null, finish: true });
+    await mount(adapter, api);
+    await waitFor(() => expect(probe.current?.state.loading).toBe(false));
+    await act(async () => {
+      errored[0]({ kind: 'cancelled', productId: 'test.agency' });
+    });
+    await waitFor(() => expect(probe.current?.state.notice?.text).toMatch(/cancelled/i));
+  });
+
+  it('restore retries a purchase the server could not confirm yet', async () => {
+    const { adapter } = makeAdapter({ restore: jest.fn(() => Promise.resolve([purchaseFixture({ transactionId: '8500' })])) });
+    const api = makeApi();
+    await mount(adapter, api);
+    await waitFor(() => expect(probe.current?.availability).toBe('ready'));
+    api.verify.mockRejectedValueOnce(retryable());
+    await act(async () => {
+      await probe.current!.restore();
+    });
+    expect(probe.current?.state.notice?.text).toMatch(/restored to this account/);
+    expect(api.verify).toHaveBeenCalledTimes(2);
+    expect(adapter.finish).toHaveBeenCalledTimes(1);
+  });
 });
 
 it('web (Stripe) subscribers cannot start an in-app purchase', async () => {
@@ -256,7 +376,7 @@ it('sign-out / account switch: listeners removed, store disconnected, late resul
   // Account switch to userB while A's verification is in flight.
   mockAuth.firebaseUser = { uid: 'userB' };
   await view.rerender(
-    <BillingProvider adapter={adapter} api={api as never}>
+    <BillingProvider adapter={adapter} api={api as never} recoveryDelaysMs={FAST_RECOVERY}>
       <Probe />
     </BillingProvider>
   );

@@ -191,9 +191,9 @@ Notes for the forms:
 
 **Reviewer account plan (uses existing infrastructure only — no bypass):** create a normal
 **Starter** account on production through the regular sign-up (email/password, MFA off), verify its
-email, generate one sample report with synthetic data (demo claim, demo photos), and add its email to
-`STORE_SANDBOX_TESTER_EMAILS` on ECS so Apple/Google **sandbox** purchases are accepted for that one
-account. Starter's 5 reports/month cover the review; purchases upgrade it in sandbox only. No admin
+email, generate one sample report with synthetic data (demo claim, demo photos). Apple/Google **sandbox**
+purchases are accepted for every account (stored as test purchases; since Dec 2026, because App Review
+also buys from accounts it creates itself, e.g. Sign in with Apple). Starter's 5 reports/month cover the review; purchases upgrade it in sandbox only. No admin
 grant (it would hide the purchase flow), no shared password in the repo — the credentials go only into
 the App Store Connect / Play Console "sign-in required" fields. Needs: production deployment first,
 then whoever creates the account (a production write — awaiting authorization).
@@ -221,8 +221,8 @@ then whoever creates the account (a production write — awaiting authorization)
 1. **Backend (AWS ECS):** deploy this branch's backend (new: `/api/v1/billing/*`, push routes,
    account-deletion changes + cleanup sweeper). Set on the task definition (secrets via the
    existing secret store, never the repo): `EXPO_ACCESS_TOKEN`, `PUSH_NOTIFICATIONS_ENABLED`,
-   `APPLE_IAP_*`, `APPLE_ROOT_CA_CERT_PATHS`, `GOOGLE_PLAY_*`, `STORE_SANDBOX_TESTER_EMAILS`
-   (leave `STORE_BILLING_ACCEPT_SANDBOX` unset in production), optional
+   `APPLE_IAP_*`, `APPLE_ROOT_CA_CERT_PATHS`, `GOOGLE_PLAY_*` (`STORE_BILLING_ACCEPT_SANDBOX` unset =
+   sandbox purchases accepted for every account; `allowlist` + `STORE_SANDBOX_TESTER_EMAILS` or `false` to restrict), optional
    `ACCOUNT_DELETION_SWEEP_*` / `STRIPE_ACCOUNT_DELETE_TIMEOUT_MS`, and **`TRUST_PROXY_HOPS`** = the
    number of proxies in front of the task (1 for an ALB only; confirm whether CloudFront or another
    layer sits in front) — without it every per-IP rate limit sees the load balancer's IP. Verify `GET /health`, then
@@ -426,3 +426,13 @@ App Store Connect), signs in as the demo account and captures the Subscription s
 
 **Info.plist (verified in build 101):** NSCameraUsageDescription, NSPhotoLibraryUsageDescription only; URL schemes
 `flacronai`, the bundle id and the Google iOS client. No local-network, location, microphone, tracking or Face ID keys.
+
+**App Review rejection, 1.2.0 (101), 2026-12-08 — Guideline 2.1(b) "We couldn't confirm your purchase yet."**
+Reviewer (iPad Air 11" M3, iPadOS 27.2.1) signed in with a new Sign in with Apple account and bought Agency Annual in the
+sandbox (transaction 2000001276750180, App Store notification accepted 12:50:20 UTC). The app called
+`POST /billing/store/verify` four times (12:50:24–27): 503 `STORE_NOT_CONFIGURED`. Cause: the backend asked Apple's
+Production App Store Server API first, which answers 401 for an app that has never been live, and treated that as a
+configuration error instead of trying Sandbox; the fresh account was also outside `STORE_SANDBOX_TESTER_EMAILS`.
+Fix: backend tries Sandbox after a Production 401 and accepts sandbox purchases for every account (stored as test);
+the app confirms unfinished transactions + entitlements with the server and retries ~20 s before any error (also on
+Restore). Re-verified live against Apple: the reviewer's transaction now verifies (Sandbox, agency annual).
