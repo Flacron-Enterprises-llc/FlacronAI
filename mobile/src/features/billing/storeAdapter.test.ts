@@ -1,4 +1,4 @@
-import { normalizeProduct, normalizePurchase, parseIsoPeriod, toStoreError } from './storeAdapter';
+import { dedupePurchases, normalizeProduct, normalizePurchase, parseIsoPeriod, toStoreError } from './storeAdapter';
 
 // Shapes mirror expo-iap 5.x types (ProductSubscriptionIOS/Android, PurchaseIOS). The native
 // module itself is never loaded in tests.
@@ -68,5 +68,20 @@ describe('store adapter normalization', () => {
     expect(toStoreError({ code: 'network-error' }).kind).toBe('network');
     expect(toStoreError({ code: 'sku-not-found' }).kind).toBe('product_unavailable');
     expect(toStoreError(new Error('???')).kind).toBe('unknown');
+  });
+});
+
+describe('dedupePurchases', () => {
+  it('keeps one entry per transaction (unfinished transaction + entitlement are often the same)', () => {
+    const p = (transactionId: string, productId = 'test.pro') => ({
+      platform: 'ios' as const,
+      productId,
+      transactionId,
+      purchaseToken: null,
+      state: 'purchased' as const,
+      accountToken: null,
+      native: {},
+    });
+    expect(dedupePurchases([p('1'), p('2'), p('1', 'other')]).map((x) => x.transactionId)).toEqual(['1', '2']);
   });
 });

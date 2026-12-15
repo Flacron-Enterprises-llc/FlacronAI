@@ -75,6 +75,10 @@ function makeApple() {
       getTransactionInfo: async (id) => {
         state.calls++;
         if (state.failWith) throw state.failWith;
+        // Apple's Production API answers 401 for an app that has never been live.
+        if (state.unauthorizedEnvs && state.unauthorizedEnvs.includes(env)) {
+          throw Object.assign(new Error('unauthorized'), { httpStatusCode: 401 });
+        }
         const t = state.transactions.get(id);
         if (!t || t.env !== env) throw notFound();
         return { signedTransactionInfo: `jws:${id}` };
@@ -774,7 +778,63 @@ test('refund/revocation of one store subscription never removes another valid on
   });
 });
 
-test('sandbox in production: only allow-listed tester accounts get access', async () => {
+test('App Review: sandbox purchase from a fresh account while Production API answers 401 (app not live yet)', async () => {
+  // Reproduces the 2026-12-08 rejection: reviewer signed in with a new (Sign in with Apple) account
+  // that is not on any tester list, bought in the sandbox, and Production returned 401.
+  const { router, db, apple } = installFakes({
+    users: { userB: { email: 'abc123@privaterelay.appleid.com', tier: 'starter', billingAccountToken: TOKEN_B } },
+  });
+  apple.state.unauthorizedEnvs = ['Production'];
+  apple.addTx({ id: '9400', env: 'Sandbox', token: TOKEN_B });
+  const prev = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  process.env.STORE_SANDBOX_TESTER_EMAILS = 'flacronai.appreview@example.com';
+  try {
+    await withServer(router, async (base) => {
+      // The App Store notification usually arrives first: it already grants the plan.
+      const n = await call(base, '/store/notifications/apple', {
+        body: { signedPayload: `signed:${JSON.stringify({ env: 'Sandbox', uuid: 'ar-1', type: 'SUBSCRIBED', txId: '9400' })}` },
+      });
+      assert.equal(n.status, 200);
+      assert.equal(user(db, 'userB').tier, 'professional');
+      // The app's verify falls back from Production (401) to Sandbox and confirms it idempotently.
+      const r = await verifyIos(base, 'tok-b', '9400');
+      assert.equal(r.status, 200);
+      assert.equal(r.body.entitled, true);
+      assert.equal(r.body.finish, true);
+      assert.equal(r.body.subscription.isTest, true);
+      assert.equal(subsIn(db).length, 1);
+      assert.equal(subsIn(db)[0].environment, 'Sandbox');
+      assert.equal(subsIn(db)[0].testAccessAllowed, true);
+    });
+  } finally {
+    process.env.NODE_ENV = prev;
+    delete process.env.STORE_SANDBOX_TESTER_EMAILS;
+  }
+});
+
+test('apple verify: Production 401 never turns a real purchase into "invalid"; Sandbox 401 is a config error', async () => {
+  const { router, db, apple } = installFakes();
+  apple.state.unauthorizedEnvs = ['Production'];
+  apple.addTx({ id: '9500', env: 'Production' });
+  await withServer(router, async (base) => {
+    // Unreadable Production transaction: retryable, stays unfinished, grants nothing.
+    const r = await verifyIos(base, 'tok-a', '9500');
+    assert.equal(r.status, 503);
+    assert.equal(r.body.code, 'STORE_NOT_CONFIGURED');
+    assert.equal(r.body.finish, false);
+    apple.state.unauthorizedEnvs = ['Production', 'Sandbox'];
+    apple.addTx({ id: '9501', env: 'Sandbox' });
+    const bad = await verifyIos(base, 'tok-a', '9501');
+    assert.equal(bad.status, 503);
+    assert.equal(bad.body.code, 'STORE_NOT_CONFIGURED');
+    apple.state.unauthorizedEnvs = [];
+    assert.equal((await verifyIos(base, 'tok-a', '9500')).body.entitled, true);
+  });
+  assert.equal(user(db, 'userA').tier, 'professional');
+});
+
+test('sandbox allowlist mode: only allow-listed tester accounts get access', async () => {
   const { router, db, apple } = installFakes({
     users: { userB: { email: 'reviewer@example.com', tier: 'starter', billingAccountToken: TOKEN_B } },
   });
@@ -782,7 +842,8 @@ test('sandbox in production: only allow-listed tester accounts get access', asyn
   apple.addTx({ id: '9201', env: 'Sandbox', token: TOKEN_B });
   const prev = process.env.NODE_ENV;
   process.env.NODE_ENV = 'production';
-  process.env.STORE_SANDBOX_TESTER_EMAILS = 'Reviewer@Example.com';
+  process.env.STORE_BILLING_ACCEPT_SANDBOX = 'allowlist';
+  process.env.STORE_SANDBOX_TESTER_EMAILS = 'Reviewer@Example.com, sam.smith@example.com,not-an-email';
   try {
     await withServer(router, async (base) => {
       const denied = await verifyIos(base, 'tok-a', '9200');
@@ -797,9 +858,14 @@ test('sandbox in production: only allow-listed tester accounts get access', asyn
       });
       assert.equal(user(db, 'userA').tier, 'starter');
       assert.ok(subsIn(db).some((s) => s.ownerUid === 'userA' && s.testAccessAllowed === false));
+      // Emails containing the letter "s" are valid list entries (regression: the filter was /[^@s]/).
+      const { isSandboxAllowedFor } = require('../config/storeBilling');
+      assert.equal(isSandboxAllowedFor('Sam.Smith@example.com'), true);
+      assert.equal(isSandboxAllowedFor('someone@example.com'), false);
     });
   } finally {
     process.env.NODE_ENV = prev;
+    delete process.env.STORE_BILLING_ACCEPT_SANDBOX;
     delete process.env.STORE_SANDBOX_TESTER_EMAILS;
   }
 });
