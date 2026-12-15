@@ -45,6 +45,8 @@ const PROCESSED = 'processedStoreNotifications';
 
 const sendError = (res, err, fallbackCode) => {
   if (err instanceof StoreVerificationError || err instanceof StoreBindingError) {
+    // Code only (never store data / tokens) so a refused purchase is diagnosable from the logs.
+    console.warn(`Store billing refused (${fallbackCode}): ${err.code} ${err.status}`);
     return res.status(err.status).json({ success: false, error: err.message, code: err.code, finish: false });
   }
   // Never echo store/SDK error text: it can contain request URLs with tokens.

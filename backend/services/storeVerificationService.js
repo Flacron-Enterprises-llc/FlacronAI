@@ -93,6 +93,12 @@ const appleDeps = () => appleDepsOverride || realAppleDeps();
 // Apple API error codes meaning "not in this environment / doesn't exist".
 const APPLE_NOT_FOUND_CODES = new Set([4040010, 4040005, 4000006, 4000008]);
 
+// The library's VerificationException does not set `name`, so check the class too.
+const isVerificationException = (err) =>
+  !!err &&
+  (err.name === 'VerificationException' ||
+    (appleLib && typeof appleLib.VerificationException === 'function' && err instanceof appleLib.VerificationException));
+
 const mapAppleError = (err) => {
   if (err && typeof err.httpStatusCode === 'number') {
     if (err.httpStatusCode === 429 || err.httpStatusCode >= 500) return unavailable();
@@ -100,9 +106,17 @@ const mapAppleError = (err) => {
     return invalidPurchase();
   }
   // VerificationException (bad chain / bundle / environment) and anything else.
-  if (err && err.name === 'VerificationException') return invalidPurchase();
+  if (isVerificationException(err)) return invalidPurchase();
   return unavailable();
 };
+
+// Apple answers 401 on the PRODUCTION App Store Server API for an app that has
+// never been live (TestFlight / App Review purchases), even with a valid key --
+// the same key works on the Sandbox host. So a Production 401 means "look in
+// the next environment", like 404. A really invalid key still fails: Sandbox
+// then answers 401 as well.
+const isProductionUnauthorized = (env, err) =>
+  env === 'Production' && !!err && Number(err.httpStatusCode) === 401;
 
 const APPLE_STATUS_TO_STATE = { 1: 'active', 2: 'expired', 3: 'billing_retry', 4: 'grace_period', 5: 'revoked' };
 
@@ -179,12 +193,17 @@ async function verifyAppleTransaction(transactionId) {
   if (!deps.isConfigured()) throw notConfigured();
   if (typeof transactionId !== 'string' || !/^\d{1,30}$/.test(transactionId)) throw invalidPurchase();
 
+  let productionUnauthorized = false;
   for (const env of deps.environments()) {
     let info;
     try {
       info = await deps.client(env).getTransactionInfo(transactionId);
     } catch (err) {
       if (err && APPLE_NOT_FOUND_CODES.has(Number(err.apiError))) continue; // try next environment
+      if (isProductionUnauthorized(env, err)) {
+        productionUnauthorized = true;
+        continue;
+      }
       throw mapAppleError(err);
     }
     try {
@@ -198,6 +217,10 @@ async function verifyAppleTransaction(transactionId) {
       throw mapAppleError(err);
     }
   }
+  // Not in any environment we could read. If Production refused us, the
+  // transaction may well be a real one there: keep it unfinished (retryable)
+  // rather than calling it invalid.
+  if (productionUnauthorized) throw notConfigured();
   throw invalidPurchase();
 }
 

@@ -135,20 +135,24 @@ const isGoogleConfigured = (cfg = getGoogleConfig()) => !!(cfg.packageName && cf
 const isGoogleRtdnConfigured = (cfg = getGoogleConfig()) =>
   isGoogleConfigured(cfg) && !!(cfg.rtdnAudience && cfg.rtdnServiceAccountEmail);
 
-// Apple sandbox / Google license-tester purchases (App Review, TestFlight,
-// internal tracks) are free for the tester, so they must never become ordinary
-// production access.
-//   STORE_BILLING_ACCEPT_SANDBOX=false     -> refused for everyone
-//   STORE_BILLING_ACCEPT_SANDBOX=true      -> accepted for every account (dev/staging only)
-//   unset, NODE_ENV != production          -> accepted for every account
-//   unset, NODE_ENV == production          -> accepted ONLY for accounts whose email is in
-//                                             STORE_SANDBOX_TESTER_EMAILS (e.g. the App Review
-//                                             demo account); none if the list is empty.
+// Apple sandbox / Google license-tester purchases are free for the tester. Only
+// people we invite can make them: an App Store / Play Store download can never
+// buy in the sandbox -- just TestFlight / internal-track testers, Play license
+// testers and Apple App Review. App Review always buys in the sandbox, often
+// from an account it registers on the spot (e.g. Sign in with Apple), so the
+// production server must accept them for every account (same policy as Flacron
+// Lead / Capital). They are stored with isTest=true / environment=Sandbox and
+// lapse on the store's accelerated sandbox renewal schedule.
+//   unset / STORE_BILLING_ACCEPT_SANDBOX=true -> accepted for every account (default)
+//   STORE_BILLING_ACCEPT_SANDBOX=allowlist     -> accepted ONLY for accounts whose email is in
+//                                                STORE_SANDBOX_TESTER_EMAILS
+//   STORE_BILLING_ACCEPT_SANDBOX=false         -> refused for everyone
+// Production purchases are unaffected: always verified against the store.
 const sandboxPolicy = () => {
   const flag = (process.env.STORE_BILLING_ACCEPT_SANDBOX || '').trim().toLowerCase();
-  if (flag === 'true') return 'all';
   if (flag === 'false') return 'none';
-  return process.env.NODE_ENV === 'production' ? 'allowlist' : 'all';
+  if (flag === 'allowlist') return 'allowlist';
+  return 'all';
 };
 
 const sandboxTesterEmails = () =>
@@ -156,7 +160,7 @@ const sandboxTesterEmails = () =>
     (process.env.STORE_SANDBOX_TESTER_EMAILS || '')
       .split(',')
       .map((e) => e.trim().toLowerCase())
-      .filter((e) => /^[^@s]+@[^@s]+$/.test(e))
+      .filter((e) => /^[^@\s]+@[^@\s]+$/.test(e))
   );
 
 // Whether the store's sandbox environment is consulted at all.
