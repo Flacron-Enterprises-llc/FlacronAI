@@ -11,6 +11,12 @@
  *
  * Billing never blocks the rest of the app: every failure becomes an honest state on the
  * subscription screen.
+ *
+ * Purchase recovery (App Review, Dec 2026): StoreKit 2 on iPadOS 27 can report a purchase as
+ * failed after it completed, and the server can be briefly unable to confirm one. So before
+ * any purchase error is shown, the app lists the device's unfinished transactions + current
+ * entitlements, confirms them with the server (idempotent), re-reads the plan, and keeps
+ * trying for about 20 seconds. Restore Purchases runs the same confirmation.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { AppState, Linking } from 'react-native';
@@ -28,7 +34,31 @@ import {
   type PlanOffer,
 } from './planCatalog';
 import { createPurchaseProcessor, createSessionStore, outcomeMessage, type ProcessOutcome } from './purchaseProcessor';
-import { expoIapAdapter, toStoreError, type PlanReplacement, type StoreAdapter, type StoreError } from './storeAdapter';
+import {
+  dedupePurchases,
+  expoIapAdapter,
+  toStoreError,
+  type PlanReplacement,
+  type StoreAdapter,
+  type StoreError,
+  type StorePurchase,
+} from './storeAdapter';
+
+/** Waits between confirmation attempts (about 19 s in total) before a purchase error is shown. */
+export const RECOVERY_DELAYS_MS = [0, 2000, 4000, 6000, 7000];
+
+type RecoveryResult =
+  /** The server confirmed an active plan (verified now, or already granted by a store notification). */
+  | { kind: 'confirmed' }
+  /** A definitive answer that retrying cannot change (other account, not entitled, pending, refused). */
+  | { kind: 'final'; outcome: ProcessOutcome }
+  /** A purchase exists but the server could not confirm it within the window. */
+  | { kind: 'retry_later' }
+  /** Nothing to confirm on this device. */
+  | { kind: 'none' }
+  | { kind: 'stale' };
+
+const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 export interface BillingNotice {
   tone: 'success' | 'info' | 'error';
@@ -132,7 +162,8 @@ export function BillingProvider({
   children,
   adapter = expoIapAdapter,
   api = billingApi,
-}: PropsWithChildren<{ adapter?: StoreAdapter; api?: typeof billingApi }>) {
+  recoveryDelaysMs = RECOVERY_DELAYS_MS,
+}: PropsWithChildren<{ adapter?: StoreAdapter; api?: typeof billingApi; recoveryDelaysMs?: number[] }>) {
   const { firebaseUser } = useAuth();
   const uid = firebaseUser?.uid ?? null;
   const [state, setState] = useState<BillingState>(INITIAL);
@@ -160,17 +191,127 @@ export function BillingProvider({
   );
 
   const isCurrent = useCallback((gen: number) => sessions.get()?.generation === gen, [sessions]);
+  /** Product of the store sheet in progress (StoreKit errors don't always carry it). */
+  const purchasingProductRef = useRef<string | null>(null);
+  const recoveringRef = useRef(false);
 
   const refreshStatus = useCallback(
-    async (gen: number) => {
+    async (gen: number): Promise<BillingStatus | null> => {
       try {
         const status = await api.getStatus();
         if (isCurrent(gen)) patch({ status: pickStatus(status), offline: false });
+        return status;
       } catch (err) {
         if (isCurrent(gen) && isOfflineError(err)) patch({ offline: true });
+        return null;
       }
     },
     [api, isCurrent, patch]
+  );
+
+  /**
+   * Confirms the device's purchases with the server and re-reads the plan, retrying across
+   * `delays`. `productId` limits it to the product being bought (a plan change must not be
+   * "confirmed" by the old plan); null = any (restore). `keepLooking` keeps polling when the
+   * device shows no purchase yet (a StoreKit failure may still turn into a transaction).
+   */
+  const recover = useCallback(
+    async (
+      gen: number,
+      opts: { productId: string | null; known?: StorePurchase[]; delays: number[]; keepLooking: boolean; source: 'purchase' | 'restore' }
+    ): Promise<RecoveryResult> => {
+      let sawPurchase = false;
+      let unconfirmed = false;
+      for (const delay of opts.delays) {
+        if (delay > 0) await wait(delay);
+        if (!isCurrent(gen)) return { kind: 'stale' };
+        let candidates = opts.known ?? [];
+        try {
+          candidates = dedupePurchases([...candidates, ...(await adapter.getAvailablePurchases())]);
+        } catch {
+          // the store list is best effort; the server status below still answers
+        }
+        const relevant = opts.productId ? candidates.filter((p) => p.productId === opts.productId) : candidates;
+        unconfirmed = false;
+        let final: ProcessOutcome | null = null;
+        for (const p of relevant) {
+          sawPurchase = true;
+          const outcome = await processor.process(p, opts.source);
+          if (!isCurrent(gen)) return { kind: 'stale' };
+          if (outcome.kind === 'verified') {
+            patch({ status: pickStatus(outcome.result) });
+            if (outcome.result.entitled) return { kind: 'confirmed' };
+            final = final ?? outcome;
+          } else if (outcome.kind === 'retry_later' || outcome.kind === 'duplicate') {
+            unconfirmed = true;
+          } else if (outcome.kind !== 'stale') {
+            final = final ?? outcome;
+          }
+        }
+        // The App Store's server notification may already have granted the plan.
+        const status = await refreshStatus(gen);
+        if (!isCurrent(gen)) return { kind: 'stale' };
+        const store = status?.store;
+        if (store?.active && (!opts.productId || store.productId === opts.productId)) return { kind: 'confirmed' };
+        if (final && !unconfirmed) return { kind: 'final', outcome: final };
+        if (!unconfirmed && !opts.keepLooking) break;
+      }
+      if (unconfirmed) return { kind: 'retry_later' };
+      return sawPurchase ? { kind: 'retry_later' } : { kind: 'none' };
+    },
+    [adapter, isCurrent, patch, processor, refreshStatus]
+  );
+
+  const recoveryNotice = useCallback(
+    (result: RecoveryResult, fallback: BillingNotice | null): BillingNotice | null => {
+      switch (result.kind) {
+        case 'confirmed':
+          return { tone: 'success', text: 'Your subscription is active on this account.' };
+        case 'final':
+          return outcomeMessage(result.outcome, storeName);
+        case 'retry_later':
+          return outcomeMessage({ kind: 'retry_later' }, storeName);
+        default:
+          return fallback;
+      }
+    },
+    [storeName]
+  );
+
+  /**
+   * A StoreKit / Play error (or a thrown purchase call) is not trusted as "no purchase": check
+   * the device's transactions and the server first. A cancellation gets one quick check; any
+   * other error the full ~20 s window. Only then is the store error shown.
+   */
+  const handleStoreFailure = useCallback(
+    async (gen: number, error: StoreError) => {
+      const productId = error.productId ?? purchasingProductRef.current;
+      purchasingProductRef.current = null;
+      if (error.kind === 'pending') {
+        patch({ purchasingProductId: null, notice: storeErrorNotice(error, storeName) });
+        return;
+      }
+      if (recoveringRef.current) return;
+      recoveringRef.current = true;
+      patch({ purchasingProductId: null, verifying: true, notice: null });
+      try {
+        const quick = error.kind === 'cancelled';
+        const result = await recover(gen, {
+          productId,
+          delays: quick ? recoveryDelaysMs.slice(0, 1) : recoveryDelaysMs,
+          keepLooking: !quick,
+          source: 'purchase',
+        });
+        if (!isCurrent(gen) || result.kind === 'stale') return;
+        patch({ notice: recoveryNotice(result, storeErrorNotice(error, storeName)) });
+      } catch {
+        if (isCurrent(gen)) patch({ notice: storeErrorNotice(error, storeName) });
+      } finally {
+        recoveringRef.current = false;
+        if (isCurrent(gen)) patch({ verifying: false });
+      }
+    },
+    [isCurrent, patch, recover, recoveryDelaysMs, recoveryNotice, storeName]
   );
 
   const applyOutcome = useCallback(
@@ -253,14 +394,28 @@ export function BillingProvider({
     const offUpdate = supported
       ? adapter.onPurchaseUpdated((purchase) => {
           if (!isCurrent(gen)) return;
+          purchasingProductRef.current = null;
           patch({ verifying: true });
           processor
             .process(purchase, 'purchase')
-            .then((outcome) => {
-              applyOutcome(gen, outcome);
-              if (isCurrent(gen)) patch({ verifying: false, purchasingProductId: null });
+            .then(async (outcome) => {
+              if (outcome.kind === 'retry_later' && isCurrent(gen)) {
+                // Not confirmed yet: keep confirming (idempotently) before showing an error.
+                const result = await recover(gen, {
+                  productId: purchase.productId,
+                  known: [purchase],
+                  delays: recoveryDelaysMs.slice(1),
+                  keepLooking: true,
+                  source: 'purchase',
+                });
+                if (!isCurrent(gen) || result.kind === 'stale') return;
+                patch({ notice: recoveryNotice(result, outcomeMessage(outcome, storeName)) });
+              } else {
+                applyOutcome(gen, outcome);
+              }
             })
-            .catch(() => {
+            .catch(() => {})
+            .finally(() => {
               if (isCurrent(gen)) patch({ verifying: false, purchasingProductId: null });
             });
         })
@@ -268,7 +423,7 @@ export function BillingProvider({
     const offError = supported
       ? adapter.onPurchaseError((error) => {
           if (!isCurrent(gen)) return;
-          patch({ purchasingProductId: null, notice: storeErrorNotice(error, storeName) });
+          handleStoreFailure(gen, error).catch(() => {});
         })
       : () => {};
 
@@ -287,7 +442,7 @@ export function BillingProvider({
       appStateSub.remove();
       if (supported) adapter.disconnect().catch(() => {});
     };
-  }, [uid, adapter, supported, sessions, isCurrent, patch, processor, applyOutcome, load, refreshStatus, storeName]);
+  }, [uid, adapter, supported, sessions, isCurrent, patch, processor, applyOutcome, load, refreshStatus, storeName, handleStoreFailure, recover, recoveryDelaysMs, recoveryNotice]);
 
   const changeOffers = useMemo(
     () => (visible.status ? changeOptions(visible.offers, visible.status, adapter.platform) : []),
@@ -303,6 +458,7 @@ export function BillingProvider({
       if (kind === 'change' && !changeOffers.includes(offer)) return;
       if (visible.purchasingProductId || visible.verifying || visible.restoring) return;
       const gen = session.generation;
+      purchasingProductRef.current = offer.productId;
       patch({ purchasingProductId: offer.productId, notice: null });
       try {
         if ((await isOffline()) === true) {
@@ -338,16 +494,19 @@ export function BillingProvider({
         await adapter.requestSubscription({ product: offer.store, accountToken: token, replace });
       } catch (err) {
         if (!isCurrent(gen)) return;
-        const notice =
-          err instanceof ApiRequestError
-            ? { tone: 'error' as const, text: "Couldn't start the purchase. Check your connection and try again." }
-            : storeErrorNotice(toStoreError(err), storeName);
-        patch({ purchasingProductId: null, notice });
+        if (err instanceof ApiRequestError) {
+          purchasingProductRef.current = null;
+          patch({ purchasingProductId: null, notice: { tone: 'error', text: "Couldn't start the purchase. Check your connection and try again." } });
+          return;
+        }
+        // The store call threw: the purchase may still have completed (iPadOS 27) -- confirm first.
+        const storeError = toStoreError(err);
+        await handleStoreFailure(gen, { ...storeError, productId: storeError.productId ?? offer.productId });
         return;
       }
       if (isCurrent(gen)) patch({ purchasingProductId: null });
     },
-    [adapter, api, changeOffers, isCurrent, patch, sessions, visible.purchasingProductId, visible.restoring, visible.status, visible.verifying, storeName]
+    [adapter, api, changeOffers, handleStoreFailure, isCurrent, patch, sessions, visible.purchasingProductId, visible.restoring, visible.status, visible.verifying]
   );
   const purchase = useCallback((offer: PlanOffer) => startPurchase(offer, 'new'), [startPurchase]);
   const changePlan = useCallback((offer: PlanOffer) => startPurchase(offer, 'change'), [startPurchase]);
@@ -364,27 +523,19 @@ export function BillingProvider({
       if (isCurrent(gen)) patch({ restoring: false, notice: { tone: 'error', text: `Couldn't reach ${storeName}. Try again.` } });
       return;
     }
-    const outcomes: ProcessOutcome[] = [];
-    for (const p of purchases) {
-      if (!isCurrent(gen)) return;
-      outcomes.push(await processor.process(p, 'restore'));
-    }
-    if (!isCurrent(gen)) return;
-    await refreshStatus(gen);
-    if (!isCurrent(gen)) return;
+    // Same confirmation as a purchase: every restored / unfinished transaction is confirmed with
+    // the server (idempotent), retrying while the server can't confirm yet.
+    const result = await recover(gen, { productId: null, known: purchases, delays: recoveryDelaysMs, keepLooking: false, source: 'restore' });
+    if (!isCurrent(gen) || result.kind === 'stale') return;
 
-    const verified = outcomes.filter((o): o is Extract<ProcessOutcome, { kind: 'verified' }> => o.kind === 'verified');
-    const first = (kind: ProcessOutcome['kind']) => outcomes.find((o) => o.kind === kind);
     let notice: BillingNotice | null;
-    if (verified.some((o) => o.result.entitled)) notice = { tone: 'success', text: 'Your subscription has been restored to this account.' };
-    else if (first('owned_elsewhere')) notice = outcomeMessage(first('owned_elsewhere')!, storeName);
-    else if (first('other_account')) notice = outcomeMessage(first('other_account')!, storeName);
-    else if (first('retry_later')) notice = outcomeMessage(first('retry_later')!, storeName);
-    else if (first('pending')) notice = outcomeMessage(first('pending')!, storeName);
-    else if (verified.length) notice = { tone: 'info', text: 'No active subscription was found — your previous subscription has ended.' };
-    else notice = { tone: 'info', text: `No subscriptions were found for this ${storeName} account.` };
+    if (result.kind === 'confirmed') notice = { tone: 'success', text: 'Your subscription has been restored to this account.' };
+    else if (result.kind === 'final' && result.outcome.kind === 'verified')
+      notice = { tone: 'info', text: 'No active subscription was found — your previous subscription has ended.' };
+    else if (result.kind === 'none') notice = { tone: 'info', text: `No subscriptions were found for this ${storeName} account.` };
+    else notice = recoveryNotice(result, null);
     patch({ restoring: false, notice });
-  }, [adapter, isCurrent, patch, processor, refreshStatus, sessions, visible.restoring, storeName, supported]);
+  }, [adapter, isCurrent, patch, recover, recoveryDelaysMs, recoveryNotice, sessions, visible.restoring, storeName, supported]);
 
   const manage = useCallback(async () => {
     try {

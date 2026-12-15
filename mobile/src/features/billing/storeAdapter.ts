@@ -79,6 +79,8 @@ export interface StoreAdapter {
   /** Starts the store sheet. The result arrives through `onPurchaseUpdated`/`onPurchaseError`. */
   requestSubscription(input: { product: StoreProduct; accountToken: string; replace?: PlanReplacement }): Promise<void>;
   finish(purchase: StorePurchase): Promise<void>;
+  /** Purchases the store holds for this device's store account: on iOS the unfinished
+   * transactions plus the current entitlements; on Android the owned purchases. */
   getAvailablePurchases(): Promise<StorePurchase[]>;
   /** User-initiated restore: syncs with the store (may prompt for the store sign-in on iOS),
    * then returns the store's current purchases. */
@@ -201,6 +203,17 @@ export function normalizePurchase(raw: Record<string, unknown>): StorePurchase |
   };
 }
 
+/** One entry per store transaction / purchase token (the first occurrence wins). Exported for tests. */
+export function dedupePurchases(list: StorePurchase[]): StorePurchase[] {
+  const seen = new Set<string>();
+  return list.filter((p) => {
+    const key = `${p.platform}:${p.transactionId || p.purchaseToken || ''}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export const expoIapAdapter: StoreAdapter = {
   platform: PLATFORM,
 
@@ -267,8 +280,18 @@ export const expoIapAdapter: StoreAdapter = {
   async getAvailablePurchases() {
     const iap = load();
     if (!iap) return [];
+    // iOS: unfinished transactions first (a purchase StoreKit reported as failed but completed,
+    // or one our server has not confirmed yet), then the current entitlements.
+    let unfinished: Record<string, unknown>[] = [];
+    if (PLATFORM === 'ios' && typeof iap.getPendingTransactionsIOS === 'function') {
+      try {
+        unfinished = ((await iap.getPendingTransactionsIOS()) ?? []) as unknown as Record<string, unknown>[];
+      } catch {
+        // entitlements below still cover an active subscription
+      }
+    }
     const list = ((await iap.getAvailablePurchases()) ?? []) as unknown as Record<string, unknown>[];
-    return list.map(normalizePurchase).filter((p): p is StorePurchase => p !== null);
+    return dedupePurchases([...unfinished, ...list].map(normalizePurchase).filter((p): p is StorePurchase => p !== null));
   },
 
   async restore() {
