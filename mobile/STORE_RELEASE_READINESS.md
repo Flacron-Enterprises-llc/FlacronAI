@@ -191,9 +191,9 @@ Notes for the forms:
 
 **Reviewer account plan (uses existing infrastructure only — no bypass):** create a normal
 **Starter** account on production through the regular sign-up (email/password, MFA off), verify its
-email, generate one sample report with synthetic data (demo claim, demo photos), and add its email to
-`STORE_SANDBOX_TESTER_EMAILS` on ECS so Apple/Google **sandbox** purchases are accepted for that one
-account. Starter's 5 reports/month cover the review; purchases upgrade it in sandbox only. No admin
+email, generate one sample report with synthetic data (demo claim, demo photos). Apple/Google **sandbox**
+purchases are accepted for every account (stored as test purchases; since Dec 2026, because App Review
+also buys from accounts it creates itself, e.g. Sign in with Apple). Starter's 5 reports/month cover the review; purchases upgrade it in sandbox only. No admin
 grant (it would hide the purchase flow), no shared password in the repo — the credentials go only into
 the App Store Connect / Play Console "sign-in required" fields. Needs: production deployment first,
 then whoever creates the account (a production write — awaiting authorization).
@@ -221,8 +221,8 @@ then whoever creates the account (a production write — awaiting authorization)
 1. **Backend (AWS ECS):** deploy this branch's backend (new: `/api/v1/billing/*`, push routes,
    account-deletion changes + cleanup sweeper). Set on the task definition (secrets via the
    existing secret store, never the repo): `EXPO_ACCESS_TOKEN`, `PUSH_NOTIFICATIONS_ENABLED`,
-   `APPLE_IAP_*`, `APPLE_ROOT_CA_CERT_PATHS`, `GOOGLE_PLAY_*`, `STORE_SANDBOX_TESTER_EMAILS`
-   (leave `STORE_BILLING_ACCEPT_SANDBOX` unset in production), optional
+   `APPLE_IAP_*`, `APPLE_ROOT_CA_CERT_PATHS`, `GOOGLE_PLAY_*` (`STORE_BILLING_ACCEPT_SANDBOX` unset =
+   sandbox purchases accepted for every account; `allowlist` + `STORE_SANDBOX_TESTER_EMAILS` or `false` to restrict), optional
    `ACCOUNT_DELETION_SWEEP_*` / `STRIPE_ACCOUNT_DELETE_TIMEOUT_MS`, and **`TRUST_PROXY_HOPS`** = the
    number of proxies in front of the task (1 for an ALB only; confirm whether CloudFront or another
    layer sits in front) — without it every per-IP rate limit sees the load balancer's IP. Verify `GET /health`, then
