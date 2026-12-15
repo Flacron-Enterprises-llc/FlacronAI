@@ -426,3 +426,13 @@ App Store Connect), signs in as the demo account and captures the Subscription s
 
 **Info.plist (verified in build 101):** NSCameraUsageDescription, NSPhotoLibraryUsageDescription only; URL schemes
 `flacronai`, the bundle id and the Google iOS client. No local-network, location, microphone, tracking or Face ID keys.
+
+**App Review rejection, 1.2.0 (101), 2026-12-08 — Guideline 2.1(b) "We couldn't confirm your purchase yet."**
+Reviewer (iPad Air 11" M3, iPadOS 27.2.1) signed in with a new Sign in with Apple account and bought Agency Annual in the
+sandbox (transaction 2000001276750180, App Store notification accepted 12:50:20 UTC). The app called
+`POST /billing/store/verify` four times (12:50:24–27): 503 `STORE_NOT_CONFIGURED`. Cause: the backend asked Apple's
+Production App Store Server API first, which answers 401 for an app that has never been live, and treated that as a
+configuration error instead of trying Sandbox; the fresh account was also outside `STORE_SANDBOX_TESTER_EMAILS`.
+Fix: backend tries Sandbox after a Production 401 and accepts sandbox purchases for every account (stored as test);
+the app confirms unfinished transactions + entitlements with the server and retries ~20 s before any error (also on
+Restore). Re-verified live against Apple: the reviewer's transaction now verifies (Sandbox, agency annual).
