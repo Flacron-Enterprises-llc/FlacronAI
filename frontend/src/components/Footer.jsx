@@ -127,7 +127,7 @@ const Footer = () => {
                       <a href={store.href} target="_blank" rel="noopener noreferrer"
                         className="inline-block rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
                         <img src={store.badgeSrc} alt={store.label} width={store.width} height={store.height}
-                          loading="lazy" decoding="async" className="block h-14 w-auto max-w-full" />
+                          loading="lazy" decoding="async" style={{ height: store.displayHeight }} className="block w-auto" />
                       </a>
                     </li>
                   ))}
