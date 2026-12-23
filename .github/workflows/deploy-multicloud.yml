@@ -4,6 +4,12 @@ name: Deploy FlacronAI (Azure + IBM)
 # parallel, each independently. AWS deploys through deploy-backend.yml (backend)
 # and Amplify (frontend); nothing here touches AWS. A failure on one cloud never
 # blocks the other.
+#
+# Web-only pushes (nothing under backend/ and no change to this file or the
+# backend test workflow) skip the backend tests, the image build and every API
+# step: only the web is rebuilt and redeployed on both mirrors, so the update
+# goes live fast and the APIs are never restarted. Every deploy writes
+# /deploy-version.json ({"sha": ...}) into the web build and checks it live.
 
 on:
   push:
@@ -37,9 +43,37 @@ env:
   RELEASE_SHA: ${{ inputs.rollback_sha || github.sha }}
 
 jobs:
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.diff.outputs.backend }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # backend=false only for a push whose whole range is provably web-only.
+      # Manual runs, rollbacks, new branches or an unknown range redeploy everything.
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          backend=true
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -qE '^0+$' \
+             && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            git diff --name-only "$BEFORE" "$GITHUB_SHA" | tee changed.txt
+            if ! grep -qE '^(backend/|\.github/workflows/(deploy-multicloud|backend-pr-validation)\.yml$)' changed.txt; then
+              backend=false
+            fi
+          fi
+          echo "backend=$backend" | tee -a "$GITHUB_OUTPUT"
+
   backend-ci:
     name: Backend tests
-    if: ${{ !inputs.rollback_sha }}
+    needs: [changes]
+    if: ${{ !inputs.rollback_sha && needs.changes.outputs.backend == 'true' }}
     uses: ./.github/workflows/backend-pr-validation.yml
 
   frontend-ci:
@@ -72,8 +106,10 @@ jobs:
 
   build-backend:
     name: Build + scan backend image
-    needs: [backend-ci, frontend-ci]
-    if: ${{ !inputs.rollback_sha }}
+    needs: [changes, backend-ci, frontend-ci]
+    if: >-
+      ${{ !cancelled() && !inputs.rollback_sha && needs.changes.outputs.backend == 'true'
+          && needs.backend-ci.result == 'success' && needs.frontend-ci.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -110,10 +146,13 @@ jobs:
   # ─────────────────────────────── AZURE ───────────────────────────────
   azure:
     name: Deploy Azure
-    needs: [build-backend]
+    needs: [changes, frontend-ci, build-backend]
     if: >-
       ${{ !cancelled()
-          && (needs.build-backend.result == 'success' || (inputs.rollback_sha != '' && needs.build-backend.result == 'skipped'))
+          && (needs.build-backend.result == 'success'
+              || (inputs.rollback_sha != '' && needs.build-backend.result == 'skipped')
+              || (needs.changes.outputs.backend == 'false' && needs.frontend-ci.result == 'success'
+                  && needs.build-backend.result == 'skipped'))
           && (inputs.target == '' || inputs.target == 'all' || inputs.target == 'azure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -125,6 +164,7 @@ jobs:
       id-token: write
     env:
       IMAGE: ${{ vars.AZURE_ACR }}.azurecr.io/flacronai-backend
+      WEB_ONLY: ${{ needs.changes.outputs.backend == 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -139,13 +179,13 @@ jobs:
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: Download scanned image
-        if: ${{ !inputs.rollback_sha }}
+        if: ${{ !inputs.rollback_sha && env.WEB_ONLY != 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: backend-image
 
       - name: Push image to ACR
-        if: ${{ !inputs.rollback_sha }}
+        if: ${{ !inputs.rollback_sha && env.WEB_ONLY != 'true' }}
         run: |
           gunzip -c backend-image.tar.gz | docker load
           az acr login -n "${{ vars.AZURE_ACR }}"
@@ -157,6 +197,7 @@ jobs:
         run: az acr manifest show-metadata -r "${{ vars.AZURE_ACR }}" -n "flacronai-backend:$RELEASE_SHA" -o none
 
       - name: Record running image (rollback point)
+        if: ${{ env.WEB_ONLY != 'true' }}
         run: |
           PREV=$(az containerapp show -n "${{ vars.AZURE_CONTAINERAPP }}" -g "${{ vars.AZURE_RG }}" \
             --query 'properties.template.containers[0].image' -o tsv)
@@ -164,11 +205,13 @@ jobs:
           echo "PREVIOUS_IMAGE=$PREV" >> "$GITHUB_ENV"
 
       - name: Deploy API revision
+        if: ${{ env.WEB_ONLY != 'true' }}
         run: |
           az containerapp update -n "${{ vars.AZURE_CONTAINERAPP }}" -g "${{ vars.AZURE_RG }}" \
             --image "$IMAGE:$RELEASE_SHA" --revision-suffix "r${RELEASE_SHA:0:7}-${GITHUB_RUN_ATTEMPT}-${GITHUB_RUN_NUMBER}" -o none
 
       - name: Verify API serves this release
+        if: ${{ env.WEB_ONLY != 'true' }}
         run: |
           for i in $(seq 1 40); do
             body=$(curl -fsS "${{ vars.API_URL }}/health" || true)
@@ -189,6 +232,9 @@ jobs:
           node-version: "24.21.0"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+
+      - name: Stamp web build version
+        run: printf '{"sha":"%s"}\n' "$RELEASE_SHA" > frontend/public/deploy-version.json
 
       - name: Build frontend (Azure API)
         working-directory: frontend
@@ -220,15 +266,24 @@ jobs:
         run: |
           curl -fsS -o /dev/null "${{ vars.WEB_URL }}/"
           curl -fsS -o /dev/null "${{ vars.WEB_URL }}/pricing"
-          echo "Azure frontend OK"
+          for i in $(seq 1 30); do
+            body=$(curl -fsS -H 'Cache-Control: no-cache' "${{ vars.WEB_URL }}/deploy-version.json?t=$(date +%s)" || true)
+            echo "attempt $i: $body"
+            echo "$body" | grep -q "\"sha\":\"$RELEASE_SHA\"" && { echo "Azure frontend OK"; exit 0; }
+            sleep 10
+          done
+          echo "::error::Azure web is not serving $RELEASE_SHA"; exit 1
 
   # ──────────────────────────────── IBM ────────────────────────────────
   ibm:
     name: Deploy IBM Cloud
-    needs: [build-backend]
+    needs: [changes, frontend-ci, build-backend]
     if: >-
       ${{ !cancelled()
-          && (needs.build-backend.result == 'success' || (inputs.rollback_sha != '' && needs.build-backend.result == 'skipped'))
+          && (needs.build-backend.result == 'success'
+              || (inputs.rollback_sha != '' && needs.build-backend.result == 'skipped')
+              || (needs.changes.outputs.backend == 'false' && needs.frontend-ci.result == 'success'
+                  && needs.build-backend.result == 'skipped'))
           && (inputs.target == '' || inputs.target == 'all' || inputs.target == 'ibm') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -240,6 +295,7 @@ jobs:
       # 512 MB per account, shared with FlacronLead, and that cap was reached.
       REGISTRY: icr.io/${{ vars.ICR_NAMESPACE }}
       PULL_SECRET: icr-flacronai-pull-global
+      WEB_ONLY: ${{ needs.changes.outputs.backend == 'false' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -263,13 +319,13 @@ jobs:
           ibmcloud cr login
 
       - name: Download scanned image
-        if: ${{ !inputs.rollback_sha }}
+        if: ${{ !inputs.rollback_sha && env.WEB_ONLY != 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: backend-image
 
       - name: Push backend image to ICR
-        if: ${{ !inputs.rollback_sha }}
+        if: ${{ !inputs.rollback_sha && env.WEB_ONLY != 'true' }}
         run: |
           gunzip -c backend-image.tar.gz | docker load
           docker tag "flacronai-backend:$RELEASE_SHA" "$REGISTRY/flacronai-backend:$RELEASE_SHA"
@@ -278,6 +334,7 @@ jobs:
       - name: Build + push frontend image (IBM API)
         if: ${{ !inputs.rollback_sha }}
         run: |
+          printf '{"sha":"%s"}\n' "$RELEASE_SHA" > frontend/public/deploy-version.json
           docker build --platform linux/amd64 -f frontend/Dockerfile.web \
             --build-arg VITE_API_URL="${{ vars.API_URL }}" \
             --build-arg VITE_FIREBASE_API_KEY="${{ vars.VITE_FIREBASE_API_KEY }}" \
@@ -293,15 +350,19 @@ jobs:
 
       - name: Record running images (rollback point)
         run: |
-          echo "PREVIOUS_API=$(ibmcloud ce app get -n flacronai-api -o json | jq -r '.spec.template.spec.containers[0].image')" >> "$GITHUB_ENV"
+          if [ "$WEB_ONLY" != true ]; then
+            echo "PREVIOUS_API=$(ibmcloud ce app get -n flacronai-api -o json | jq -r '.spec.template.spec.containers[0].image')" >> "$GITHUB_ENV"
+          fi
           echo "PREVIOUS_WEB=$(ibmcloud ce app get -n flacronai-web -o json | jq -r '.spec.template.spec.containers[0].image')" >> "$GITHUB_ENV"
 
       - name: Deploy API
+        if: ${{ env.WEB_ONLY != 'true' }}
         run: |
           ibmcloud ce app update -n flacronai-api --image "$REGISTRY/flacronai-backend:$RELEASE_SHA" \
             --registry-secret "$PULL_SECRET" --wait --wait-timeout 600
 
       - name: Verify API serves this release
+        if: ${{ env.WEB_ONLY != 'true' }}
         run: |
           for i in $(seq 1 30); do
             body=$(curl -fsS "${{ vars.API_URL }}/health" || true)
@@ -317,14 +378,22 @@ jobs:
             --registry-secret "$PULL_SECRET" --wait --wait-timeout 300
           curl -fsS -o /dev/null "${{ vars.WEB_URL }}/"
           curl -fsS -o /dev/null "${{ vars.WEB_URL }}/pricing"
-          echo "IBM frontend OK"
+          for i in $(seq 1 12); do
+            body=$(curl -fsS "${{ vars.WEB_URL }}/deploy-version.json?t=$(date +%s)" || true)
+            echo "attempt $i: $body"
+            echo "$body" | grep -q "\"sha\":\"$RELEASE_SHA\"" && { echo "IBM frontend OK"; exit 0; }
+            sleep 10
+          done
+          echo "::error::IBM web is not serving $RELEASE_SHA"; exit 1
 
       - name: Roll back
-        if: failure() && env.PREVIOUS_API != ''
+        if: failure() && (env.PREVIOUS_API != '' || env.PREVIOUS_WEB != '')
         run: |
           # Images pushed before the move to icr.io still live in us.icr.io.
           secret_for() { case "$1" in us.icr.io/*) echo icr-flacronai-pull ;; *) echo "$PULL_SECRET" ;; esac; }
-          ibmcloud ce app update -n flacronai-api --image "$PREVIOUS_API" --registry-secret "$(secret_for "$PREVIOUS_API")" --wait --wait-timeout 600 || true
+          if [ -n "$PREVIOUS_API" ]; then
+            ibmcloud ce app update -n flacronai-api --image "$PREVIOUS_API" --registry-secret "$(secret_for "$PREVIOUS_API")" --wait --wait-timeout 600 || true
+          fi
           if [ -n "$PREVIOUS_WEB" ]; then
             ibmcloud ce app update -n flacronai-web --image "$PREVIOUS_WEB" --registry-secret "$(secret_for "$PREVIOUS_WEB")" --wait --wait-timeout 300 || true
           fi
