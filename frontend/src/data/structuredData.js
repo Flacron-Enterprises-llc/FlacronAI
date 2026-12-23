@@ -19,6 +19,8 @@ export const ORGANIZATION_JSONLD = {
     'https://www.tiktok.com/@flacronenterprises',
     'https://x.com/flacron14958',
     'https://www.youtube.com/channel/UC09l7Vh-7D-7xQcNT002YGw',
+    'https://www.twitch.tv/flacronenterprises',
+    'https://www.reddit.com/user/flacronenterprises/',
   ],
 };
 
