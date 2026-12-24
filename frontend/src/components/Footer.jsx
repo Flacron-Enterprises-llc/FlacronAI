@@ -102,13 +102,13 @@ const Footer = () => {
 
   const socials = [
     { label: 'Instagram', icon: InstagramIcon, href: 'https://www.instagram.com/flacronenterprisesllc/' },
-    { label: 'LinkedIn',  icon: LinkedInIcon,  href: 'https://www.linkedin.com/company/109062090/' },
-    { label: 'Facebook',  icon: FacebookIcon,  href: 'https://www.facebook.com/people/Flacron-Enterprises/61579538447653/' },
+    { label: 'LinkedIn',  icon: LinkedInIcon,  href: 'https://www.linkedin.com/company/109062090' },
+    { label: 'Facebook',  icon: FacebookIcon,  href: 'https://www.facebook.com/profile.php?id=61579538447653' },
     { label: 'TikTok',    icon: TikTokIcon,    href: 'https://www.tiktok.com/@flacronenterprises' },
     { label: 'X',         icon: XIcon,         href: 'https://x.com/flacron14958' },
     { label: 'YouTube',   icon: YouTubeIcon,   href: 'https://www.youtube.com/@FlacronEnterprises' },
     { label: 'Pinterest', icon: PinterestIcon, href: 'https://www.pinterest.com/rodrigue0435' },
-    { label: 'Bluesky',   icon: BlueskyIcon,   href: 'https://bsky.app/profile/flacronenterprises.bsky.social' },
+    { label: 'Bluesky',   icon: BlueskyIcon,   href: 'https://bsky.app/profile/flacronenterprises.com' },
     { label: 'Twitch',    icon: TwitchIcon,    href: 'https://www.twitch.tv/flacronenterprises' },
     { label: 'Reddit',    icon: RedditIcon,    href: 'https://www.reddit.com/user/flacronenterprises/' },
   ];
