@@ -13,14 +13,16 @@ export const ORGANIZATION_JSONLD = {
     'FlacronAI is an automated platform that drafts professional insurance inspection reports for adjusters to review and approve.',
   parentOrganization: { '@type': 'Organization', name: 'Flacron Enterprises LLC' },
   sameAs: [
+    'https://www.facebook.com/profile.php?id=61579538447653',
     'https://www.instagram.com/flacronenterprisesllc/',
-    'https://www.linkedin.com/company/flacronenterprisesllc/',
-    'https://www.facebook.com/people/Flacron-Enterprises/61579538447653/',
+    'https://www.linkedin.com/company/109062090',
+    'https://www.pinterest.com/rodrigue0435',
     'https://www.tiktok.com/@flacronenterprises',
+    'https://www.youtube.com/@FlacronEnterprises',
     'https://x.com/flacron14958',
-    'https://www.youtube.com/channel/UC09l7Vh-7D-7xQcNT002YGw',
     'https://www.twitch.tv/flacronenterprises',
     'https://www.reddit.com/user/flacronenterprises/',
+    'https://bsky.app/profile/flacronenterprises.com',
   ],
 };
 
