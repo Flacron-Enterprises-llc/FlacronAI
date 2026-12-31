@@ -58,6 +58,9 @@ const AcceptableUsePolicy = lazy(() => import('./pages/AcceptableUsePolicy.jsx')
 const RefundPolicy = lazy(() => import('./pages/RefundPolicy.jsx'));
 const DataProcessingAgreement = lazy(() => import('./pages/DataProcessingAgreement.jsx'));
 const Subprocessors = lazy(() => import('./pages/Subprocessors.jsx'));
+const Eula = lazy(() => import('./pages/Eula.jsx'));
+const Docs = lazy(() => import('./pages/Docs.jsx'));
+const Status = lazy(() => import('./pages/Status.jsx'));
 const WhiteLabelPortal = lazy(() => import('./pages/WhiteLabelPortal.jsx'));
 const EnterpriseOnboarding = lazy(() => import('./pages/EnterpriseOnboarding.jsx'));
 const AdminTierUpdate = lazy(() => import('./pages/AdminTierUpdate.jsx'));
@@ -151,6 +154,9 @@ const App = () => {
         <Route path="/shared/:token" element={<SharedReport />} />
         <Route path="/cookies-policy" element={<CookiesPolicy />} />
         <Route path="/security" element={<Security />} />
+        <Route path="/eula" element={<Eula />} />
+        <Route path="/docs" element={<Docs />} />
+        <Route path="/status" element={<Status />} />
 
         {/* Protected routes */}
         <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />

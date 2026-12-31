@@ -42,7 +42,7 @@ We do not use your claim data, photos, or report content to train or improve any
     title: '3. Data Sharing',
     content: `We do not sell your personal data. We share data only as follows:
 
-- **Service providers:** Third-party vendors who assist in delivering the service. This includes Google Firebase (authentication, database), Stripe (payments), and the processing partners behind the FLACRON ENGINE. All vendors are bound by data processing agreements and may not use your data for independent purposes.
+- **Service providers:** Third-party vendors who assist in delivering the service. This includes Google Firebase (authentication, database), Stripe (payments), the processing partners behind the FLACRON ENGINE, and our hosting providers (Amazon Web Services, Microsoft Azure and IBM Cloud). The full list is published at flacronai.com/subprocessors. All vendors are bound by data processing agreements and may not use your data for independent purposes.
 - **Automated processing data handling:** Photos and claim text submitted for report generation are transmitted to our processing partners. All partners process this data under strict confidentiality agreements and do not use submitted data for model training.
 - **Legal requirements:** We may disclose data when required by law, court order, or governmental authority, provided we have received proper legal process.
 - **Business transfers:** In the event of a merger, acquisition, or sale of assets, customer data may be transferred as part of that transaction. We will provide notice before data is subject to a different privacy policy.
@@ -81,7 +81,7 @@ We do not use advertising cookies or share data with advertising networks. You c
 
 **Encryption:** Data stored in our primary database (Google Cloud Firestore) is encrypted at rest by Google Cloud. All data in transit between your browser and our services is protected using HTTPS/TLS.
 
-**Infrastructure:** Our platform uses Google Cloud Platform services (via Firebase) for authentication and primary data storage.
+**Infrastructure:** Our platform uses Google Cloud Platform services (via Firebase) for authentication and primary data storage. The application itself is hosted on Amazon Web Services (primary), with additional deployments on Microsoft Azure and IBM Cloud; these hosts process requests but do not keep their own copy of your data.
 
 **Authentication:** User authentication is handled through Firebase Authentication, which implements industry-standard OAuth 2.0 and JWT token management. Passwords are never stored in plaintext.
 
@@ -137,7 +137,7 @@ export default function PrivacyPolicy() {
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}>
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Privacy Policy</h1>
-            <p className="text-gray-600 text-sm">Last updated: March 1, 2026</p>
+            <p className="text-gray-600 text-sm">Last updated: December 31, 2026</p>
             <div className="mt-4 p-4 rounded-xl bg-brand-500/10 border border-brand-500/20">
               <p className="text-brand-300 text-sm">This Privacy Policy describes how FlacronAI, Inc. ("FlacronAI," "we," "our," or "us") collects, uses, and protects personal information when you use our platform at flacronai.com and related services.</p>
             </div>

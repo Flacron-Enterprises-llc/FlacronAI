@@ -48,17 +48,17 @@ The Service is provided on an "as-is" and "as-available" basis. FlacronAI does n
     title: '4. Payment Terms',
     content: `**Subscription fees:** Paid plan subscriptions are billed on a recurring basis (monthly or annual) using the credit card on file. All prices are listed in US dollars and are exclusive of applicable taxes.
 
-**Billing cycle:** Monthly subscriptions renew on the same date each month. Annual subscriptions renew on the same date each year. You will receive a reminder email 7 days before renewal.
+**Billing cycle:** Monthly subscriptions renew on the same date each month. Annual subscriptions renew on the same date each year. Subscriptions renew automatically unless you cancel before the renewal date, as described in our Refund & Cancellation Policy.
 
 **Annual prepayment:** Annual subscriptions are billed in full at the beginning of each 12-month term. Annual subscriptions receive a 20% discount compared to equivalent monthly billing.
 
 **Price changes:** We reserve the right to change subscription prices. You will receive 30 days notice before any price increase takes effect. If you do not cancel before the effective date of a price change, your subscription will automatically renew at the new price.
 
-**Refunds:** All payments are non-refundable except as required by law. If you experience a service outage or material defect that prevents you from using core features for more than 48 consecutive hours, you may request a prorated credit to your account.
+**Refunds:** Subscription fees are non-refundable except as required by law or as described in our Refund & Cancellation Policy (flacronai.com/refund-policy), which governs refunds, cancellations and the limited cases (service outage, billing error, accidental purchase) in which we may issue a refund.
 
 **Taxes:** You are responsible for all applicable taxes. If FlacronAI is required to collect taxes in your jurisdiction, the applicable tax will be added to your invoice.
 
-**Late payments:** If payment fails, we will retry the charge up to 3 times over 7 days. If payment is not recovered, your account will be downgraded to the Starter plan. Reactivation of a paid plan requires updating your payment method and paying any outstanding balance.`,
+**Late payments:** If payment fails, we will retry the charge as described in our Refund & Cancellation Policy. If payment is not recovered, your account will be downgraded to the Starter plan. Reactivation of a paid plan requires updating your payment method and paying any outstanding balance.`,
   },
   {
     id: 'acceptable-use',
@@ -158,7 +158,7 @@ export default function TermsOfService() {
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}>
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Terms of Service</h1>
-            <p className="text-gray-600 text-sm">Last updated: March 1, 2026 · Effective: March 1, 2026</p>
+            <p className="text-gray-600 text-sm">Last updated: December 31, 2026 · Effective: December 31, 2026</p>
             <div className="mt-4 p-4 rounded-xl bg-brand-500/10 border border-brand-500/20">
               <p className="text-brand-300 text-sm">Please read these Terms of Service carefully before using FlacronAI. By creating an account or using any part of the Service, you agree to be bound by these Terms.</p>
             </div>

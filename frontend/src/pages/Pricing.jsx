@@ -105,7 +105,7 @@ const FAQS = [
   { q: 'What payment methods do you accept?', a: 'We accept all major credit cards (Visa, MasterCard, American Express) through our secure Stripe payment processing.' },
   { q: 'Do unused reports roll over to the next month?', a: 'No, monthly reports reset at the beginning of each billing cycle. Unused reports do not roll over.' },
   { q: 'Can I upgrade or downgrade my plan?', a: 'Absolutely. You can upgrade or downgrade your plan at any time from the Subscription settings page. Changes take effect immediately.' },
-  { q: 'Is there a free trial for paid plans?', a: 'We offer a Starter plan free forever so you can test the platform. Paid plans do not have a trial period, but you can cancel within 7 days for a full refund.' },
+  { q: 'Is there a free trial for paid plans?', a: 'We offer a Starter plan free forever so you can test the platform. Paid plans do not have a trial period. Subscription fees are non-refundable, but if you subscribed by mistake and contact us within 48 hours of the charge, before generating any reports, we may issue a full refund at our discretion. See our Refund & Cancellation Policy for details.' },
   { q: 'How does annual billing work?', a: 'Annual billing charges you for 12 months upfront at a 20% discount compared to monthly billing. You save significantly on the yearly commitment.' },
 ];
 

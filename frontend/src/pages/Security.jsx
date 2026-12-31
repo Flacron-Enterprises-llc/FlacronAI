@@ -103,8 +103,9 @@ Platform administration is restricted to a single email address configured via e
     content: `**Infrastructure:**
 - Database: Google Cloud Firestore (NoSQL document database)
 - File storage: Google Firebase Storage
-- Backend API: Render (Oregon, United States)
-- Frontend application: Vercel (United States)
+- Backend API (primary, flacronai.com): Amazon Web Services — Amazon ECS containers behind an Application Load Balancer, region us-east-1 (N. Virginia, United States)
+- Frontend application (primary, flacronai.com): AWS Amplify Hosting, delivered through Amazon CloudFront
+- Additional deployments of the same application: Microsoft Azure (Container Apps and Static Web Apps, East US) and IBM Cloud (Code Engine, us-east). They run the same code and use the same Firebase database; they do not keep their own copy of your data.
 
 Data isolation:
 - Each user's reports, photographs, and profile data are isolated by user ID (\`userId\` field).
@@ -205,10 +206,12 @@ A complete, up-to-date list of subprocessors is available on our **[Subprocessor
 - Google Firebase (authentication, database, file storage)
 - Anthropic (AI language model and image analysis)
 - IBM Watson (fallback AI text generation)
+- OpenAI (preliminary repair-cost suggestions, when you request them)
+- Google Maps Platform (address autocomplete and geocoding)
 - Stripe (payment processing)
-- Amazon Web Services (transactional email via SES)
-- Render (backend API hosting)
-- Vercel (frontend application hosting and CDN)
+- Amazon Web Services (application hosting and transactional email via SES)
+- Microsoft Azure (additional application hosting)
+- IBM Cloud (additional application hosting)
 
 We will notify you at least 30 days before adding or replacing a subprocessor. If you object on legitimate data protection grounds, you may terminate the affected service without penalty during that 30-day period.`,
   },
@@ -281,7 +284,7 @@ const Security = () => {
               How FlacronAI protects your data, controls access, and responds to security incidents.
             </p>
             <div className="flex items-center gap-4 text-sm text-gray-500 mt-6 pt-6 border-t border-border">
-              <span>Last updated: <strong className="text-gray-600">August 6, 2026</strong></span>
+              <span>Last updated: <strong className="text-gray-600">December 31, 2026</strong></span>
             </div>
           </div>
 

@@ -26,6 +26,20 @@ const SUBPROCESSORS = [
     website: 'https://www.ibm.com/watsonx',
   },
   {
+    name: 'OpenAI',
+    location: 'United States',
+    service: 'Preliminary repair-cost suggestions',
+    description: 'When you ask for preliminary pricing suggestions on estimate line items, the repair scope you entered (room, damage type, repair action, description, material, quantity and unit) is sent to OpenAI to suggest editable cost components. It is not used for report text or photo analysis.',
+    website: 'https://openai.com/',
+  },
+  {
+    name: 'Google Maps Platform',
+    location: 'United States',
+    service: 'Address autocomplete and geocoding',
+    description: 'When you type or look up a property address, the address text is sent to Google Maps Platform to suggest and validate addresses.',
+    website: 'https://mapsplatform.google.com/',
+  },
+  {
     name: 'Stripe, Inc.',
     location: 'United States',
     service: 'Payment processing and subscription management',
@@ -35,23 +49,23 @@ const SUBPROCESSORS = [
   {
     name: 'Amazon Web Services (AWS)',
     location: 'United States (us-east-1)',
-    service: 'Email delivery (Amazon SES)',
-    description: 'Amazon Simple Email Service sends transactional emails (account verification, password reset, payment notifications, team invitations). Email content is not used for any other purpose.',
-    website: 'https://aws.amazon.com/ses/',
+    service: 'Primary application hosting and email delivery',
+    description: 'AWS hosts the primary FlacronAI deployment at flacronai.com: the backend API runs on Amazon ECS behind an Application Load Balancer, and the web application is served by AWS Amplify Hosting and Amazon CloudFront. Amazon Simple Email Service (SES) sends transactional emails (account verification, password reset, payment notifications, team invitations). Account data, reports and photos are stored in Firebase, not on AWS.',
+    website: 'https://aws.amazon.com/',
   },
   {
-    name: 'Render',
-    location: 'United States (Oregon)',
-    service: 'Backend application hosting',
-    description: 'Render hosts the FlacronAI backend API server. All data processed by the backend (user profiles, claim data, reports) resides in Firebase services, not on Render\'s disk.',
-    website: 'https://render.com/',
+    name: 'Microsoft Azure',
+    location: 'United States (East US)',
+    service: 'Additional application hosting',
+    description: 'Azure Container Apps and Azure Static Web Apps run an additional deployment of the same FlacronAI API and web application. Requests served there are processed in memory; account data, reports and photos stay in Firebase.',
+    website: 'https://azure.microsoft.com/',
   },
   {
-    name: 'Vercel Inc.',
-    location: 'United States',
-    service: 'Frontend application hosting and CDN',
-    description: 'Vercel hosts the FlacronAI web application frontend and serves static assets via a content delivery network. No personal data is stored on Vercel; all data lives in Firebase.',
-    website: 'https://vercel.com/',
+    name: 'IBM Cloud',
+    location: 'United States (us-east)',
+    service: 'Additional application hosting',
+    description: 'IBM Cloud Code Engine runs an additional deployment of the same FlacronAI API and web application. Requests served there are processed in memory; account data, reports and photos stay in Firebase.',
+    website: 'https://www.ibm.com/cloud',
   },
 ];
 
@@ -72,7 +86,7 @@ const Subprocessors = () => {
         >
           <h1 className="text-4xl font-bold text-gray-900 mb-4">Subprocessors</h1>
           <div className="flex items-center gap-4 text-sm text-gray-500 mb-8 pb-8 border-b border-border">
-            <span>Last updated: <strong className="text-gray-600">March 1, 2026</strong></span>
+            <span>Last updated: <strong className="text-gray-600">December 31, 2026</strong></span>
           </div>
 
           <div className="mb-8">
