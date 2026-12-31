@@ -127,7 +127,7 @@ If you do not agree to the revised policy, you must discontinue use of the Servi
     content: `For questions about this Acceptable Use Policy or to report a violation:
 
 **Email:** abuse@flacronenterprises.com
-**Address:** Flacron Enterprises LLC, Tampa, Florida, United States
+**Address:** Flacron Enterprises LLC, 410 E 95th St, Brooklyn, NY 11212, United States
 
 For security vulnerabilities, use security@flacronenterprises.com.`,
   },
@@ -150,7 +150,7 @@ const AcceptableUsePolicy = () => {
         >
           <h1 className="text-4xl font-bold text-gray-900 mb-4">Acceptable Use Policy</h1>
           <div className="flex items-center gap-4 text-sm text-gray-500 mb-8 pb-8 border-b border-border">
-            <span>Last updated: <strong className="text-gray-600">March 1, 2026</strong></span>
+            <span>Last updated: <strong className="text-gray-600">January 1, 2027</strong></span>
             <span>•</span>
             <span>Effective: <strong className="text-gray-600">March 1, 2026</strong></span>
           </div>

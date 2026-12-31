@@ -205,7 +205,7 @@ Continued use of the Service after the effective date of an amended DPA constitu
 
 Legal inquiries: legal@flacronenterprises.com
 Data protection inquiries: privacy@flacronenterprises.com
-Address: Flacron Enterprises LLC, Tampa, Florida, United States
+Address: Flacron Enterprises LLC, 410 E 95th St, Brooklyn, NY 11212, United States
 
 [CLIENT TO CONFIRM: Has a Data Protection Officer been appointed? If yes, provide contact details here.]`,
   },
@@ -228,7 +228,7 @@ const DataProcessingAgreement = () => {
         >
           <h1 className="text-4xl font-bold text-gray-900 mb-4">Data Processing Agreement</h1>
           <div className="flex items-center gap-4 text-sm text-gray-500 mb-8 pb-8 border-b border-border">
-            <span>Last updated: <strong className="text-gray-600">December 31, 2026</strong></span>
+            <span>Last updated: <strong className="text-gray-600">January 1, 2027</strong></span>
             <span>•</span>
             <span>Effective: <strong className="text-gray-600">March 1, 2026</strong></span>
           </div>

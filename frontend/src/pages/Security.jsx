@@ -253,7 +253,7 @@ Email: support@flacronenterprises.com
 
 Mailing address:
 Flacron Enterprises LLC
-Tampa, Florida, United States
+410 E 95th St, Brooklyn, NY 11212, United States
 
 We respond to security reports within 72 hours and privacy inquiries within 5 business days.`,
   },
@@ -284,7 +284,7 @@ const Security = () => {
               How FlacronAI protects your data, controls access, and responds to security incidents.
             </p>
             <div className="flex items-center gap-4 text-sm text-gray-500 mt-6 pt-6 border-t border-border">
-              <span>Last updated: <strong className="text-gray-600">December 31, 2026</strong></span>
+              <span>Last updated: <strong className="text-gray-600">January 1, 2027</strong></span>
             </div>
           </div>
 

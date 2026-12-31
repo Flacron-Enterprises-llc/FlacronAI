@@ -431,7 +431,7 @@ endpoint = f'{FLACRON_API_BASE}/api/v1/reports'`,
   -H "X-API-Key: flac_live_xxxxxxxxxxxxxxxxxxxx" \\
   -F "claimNumber=CLM-2024-001" \\
   -F "insuredName=John Smith" \\
-  -F "propertyAddress=123 Main St, Tampa, FL 33601" \\
+  -F "propertyAddress=123 Main St, Springfield, IL 62701" \\
   -F "lossDate=2024-01-15" \\
   -F "lossType=Water Damage" \\
   -F "reportType=Initial" \\
@@ -442,7 +442,7 @@ endpoint = f'{FLACRON_API_BASE}/api/v1/reports'`,
 const formData = new FormData();
 formData.append('claimNumber', 'CLM-2024-001');
 formData.append('insuredName', 'John Smith');
-formData.append('propertyAddress', '123 Main St, Tampa, FL 33601');
+formData.append('propertyAddress', '123 Main St, Springfield, IL 62701');
 formData.append('lossDate', '2024-01-15');
 formData.append('lossType', 'Water Damage');
 formData.append('reportType', 'Initial');
@@ -470,7 +470,7 @@ files = [
 data = {
     'claimNumber': 'CLM-2024-001',
     'insuredName': 'John Smith',
-    'propertyAddress': '123 Main St, Tampa, FL 33601',
+    'propertyAddress': '123 Main St, Springfield, IL 62701',
     'lossDate': '2024-01-15',
     'lossType': 'Water Damage',
     'reportType': 'Initial',
@@ -505,7 +505,7 @@ print(f"Report ID: {report['id']}")`,
     "id": "64f8abc123def456",
     "claimNumber": "CLM-2024-001",
     "insuredName": "John Smith",
-    "propertyAddress": "123 Main St, Tampa, FL 33601",
+    "propertyAddress": "123 Main St, Springfield, IL 62701",
     "lossType": "Water Damage",
     "reportType": "Initial",
     "status": "draft",
