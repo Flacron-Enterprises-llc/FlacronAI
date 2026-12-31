@@ -111,3 +111,18 @@ describe('API access tier copy matches the server (config/tiers.js apiAccess: pr
     }
   });
 });
+
+describe('one company address (Brooklyn, NY) and New York governing law', () => {
+  const ADDR = '410 E 95th St, Brooklyn, NY 11212, United States';
+  it('legal pages carry the official address and no Tampa/Florida', () => {
+    for (const p of ['TermsOfService', 'PrivacyPolicy', 'DataProcessingAgreement', 'AcceptableUsePolicy', 'Security', 'Eula']) {
+      expect(read(`../pages/${p}.jsx`), p).not.toMatch(/Tampa|Florida|Hillsborough/);
+    }
+    for (const p of ['PrivacyPolicy', 'DataProcessingAgreement', 'AcceptableUsePolicy', 'Security']) {
+      expect(read(`../pages/${p}.jsx`), p).toContain(ADDR);
+    }
+    const terms = read('../pages/TermsOfService.jsx');
+    expect(terms).toContain('a limited liability company based in Brooklyn, New York');
+    expect(terms).toContain('the laws of the State of New York');
+  });
+});

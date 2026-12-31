@@ -7,7 +7,7 @@ const SECTIONS = [
   {
     id: 'acceptance',
     title: '1. Acceptance of Terms',
-    content: `By accessing or using the FlacronAI platform ("Service") at flacronai.com, you ("User" or "you") agree to be bound by these Terms of Service ("Terms"). These Terms constitute a legally binding agreement between you and Flacron Enterprises LLC, a limited liability company based in Tampa, Florida, which operates FlacronAI ("FlacronAI," "Company," "we," or "us").
+    content: `By accessing or using the FlacronAI platform ("Service") at flacronai.com, you ("User" or "you") agree to be bound by these Terms of Service ("Terms"). These Terms constitute a legally binding agreement between you and Flacron Enterprises LLC, a limited liability company based in Brooklyn, New York, which operates FlacronAI ("FlacronAI," "Company," "we," or "us").
 
 If you are using the Service on behalf of a company or other legal entity, you represent that you have the authority to bind that entity to these Terms. If you do not have such authority, or if you do not agree to these Terms, you must not access or use the Service.
 
@@ -131,9 +131,9 @@ FlacronAI reserves the right to assume exclusive defense and control of any matt
   {
     id: 'governing-law',
     title: '10. Governing Law and Disputes',
-    content: `**Governing law:** These Terms shall be governed by and construed in accordance with the laws of the State of Florida, United States, without regard to its conflict of law provisions. The United Nations Convention on Contracts for the International Sale of Goods does not apply.
+    content: `**Governing law:** These Terms shall be governed by and construed in accordance with the laws of the State of New York, United States, without regard to its conflict of law provisions. The United Nations Convention on Contracts for the International Sale of Goods does not apply.
 
-**Dispute resolution:** Before initiating any formal legal proceedings, both parties agree to attempt in good faith to resolve any dispute through direct negotiation. If a dispute cannot be resolved within 30 days of written notice, the parties shall submit to binding arbitration administered by JAMS under its Commercial Arbitration Rules, with arbitration conducted in Hillsborough County, Florida.
+**Dispute resolution:** Before initiating any formal legal proceedings, both parties agree to attempt in good faith to resolve any dispute through direct negotiation. If a dispute cannot be resolved within 30 days of written notice, the parties shall submit to binding arbitration administered by JAMS under its Commercial Arbitration Rules, with arbitration conducted in Kings County (Brooklyn), New York.
 
 **Class action waiver:** You agree that any arbitration shall be conducted in your individual capacity only and not as a class action. You expressly waive any right to file a class action or seek class-wide relief.
 
@@ -158,7 +158,7 @@ export default function TermsOfService() {
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}>
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Terms of Service</h1>
-            <p className="text-gray-600 text-sm">Last updated: December 31, 2026 · Material changes take effect 30 days after we give notice (see Section 1); for new users, these Terms apply from the date you accept them.</p>
+            <p className="text-gray-600 text-sm">Last updated: January 1, 2027 · Material changes take effect 30 days after we give notice (see Section 1); for new users, these Terms apply from the date you accept them.</p>
             <div className="mt-4 p-4 rounded-xl bg-brand-500/10 border border-brand-500/20">
               <p className="text-brand-300 text-sm">Please read these Terms of Service carefully before using FlacronAI. By creating an account or using any part of the Service, you agree to be bound by these Terms.</p>
             </div>

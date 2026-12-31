@@ -12,7 +12,7 @@ const CURL_EXAMPLE = `curl -X POST https://YOUR_API_BASE_URL/api/reports/generat
   -H "Content-Type: multipart/form-data" \\
   -F "claimNumber=CLM-2024-001" \\
   -F "insuredName=John Smith" \\
-  -F "propertyAddress=123 Main St, Tampa, FL 33601" \\
+  -F "propertyAddress=123 Main St, Springfield, IL 62701" \\
   -F "lossDate=2024-01-15" \\
   -F "lossType=Water Damage" \\
   -F "reportType=Initial" \\
