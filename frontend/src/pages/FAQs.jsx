@@ -47,7 +47,7 @@ const FAQS = [
   {
     category: 'Billing',
     q: 'What are the plan differences?',
-    a: 'Starter: 5 reports/month with watermark. Professional ($39.99/mo): 50 reports, no watermark, and all export formats. Agency ($99.99/mo): 200 reports, CRM, and API-key access. Enterprise ($499/mo): unlimited reports, white-label portal, API-key access, and team management.',
+    a: 'Starter: 5 reports/month with watermark. Professional ($39.99/mo): 50 reports, no watermark, all export formats, and API-key access. Agency ($99.99/mo): 200 reports, CRM, and API-key access. Enterprise ($499/mo): unlimited reports, white-label portal, API-key access, and team management.',
   },
   {
     category: 'Billing',
@@ -102,7 +102,7 @@ const FAQS = [
   {
     category: 'API',
     q: 'Which plans include API access?',
-    a: 'API-key access is available on Agency and Enterprise plans. Starter and Professional users access FlacronAI through the web application.',
+    a: 'API-key access is available on the Professional, Agency and Enterprise plans. Starter users access FlacronAI through the web application.',
   },
   {
     category: 'API',

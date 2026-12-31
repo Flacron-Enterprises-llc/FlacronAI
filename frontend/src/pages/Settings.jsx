@@ -164,7 +164,8 @@ export default function Settings() {
   const { userProfile, tier, refreshProfile, logout, markMfaVerified } = useAuth();
   // IBM Cloud catalog subscribers get API keys on any plan (for watsonx Orchestrate).
   const ibmLinked = Boolean(userProfile?.ibmInstanceId && userProfile?.ibmStatus === 'active');
-  const apiAllowed = ['agency', 'enterprise'].includes(tier) || ibmLinked;
+  // Mirrors the server: config/tiers.js apiAccess (professional, agency, enterprise) + IBM-linked accounts (middleware/auth.js requireApiAccess).
+  const apiAllowed = ['professional', 'agency', 'enterprise'].includes(tier) || ibmLinked;
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   // Phase 16: allows a deep link (e.g. from /integrations' "Manage API Keys")
@@ -1024,8 +1025,8 @@ export default function Settings() {
                   {!apiAllowed ? (
                     <div className="card p-10 text-center">
                       <Key className="w-10 h-10 text-gray-600 mx-auto mb-4" />
-                      <h3 className="text-gray-900 font-semibold mb-2">API Access Requires Agency Plan</h3>
-                      <p className="text-gray-600 text-sm mb-4">Upgrade to Agency or Enterprise to create API keys.</p>
+                      <h3 className="text-gray-900 font-semibold mb-2">API Access Requires the Professional Plan</h3>
+                      <p className="text-gray-600 text-sm mb-4">Upgrade to Professional, Agency or Enterprise to create API keys.</p>
                       <button onClick={() => navigate('/pricing')} className="btn-primary text-sm py-2 px-6">View Plans</button>
                     </div>
                   ) : (

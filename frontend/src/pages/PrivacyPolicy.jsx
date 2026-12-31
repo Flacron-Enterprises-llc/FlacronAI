@@ -118,7 +118,7 @@ To exercise any of these rights, contact us at support@flacronenterprises.com wi
     title: '8. Contact Us',
     content: `If you have questions about this Privacy Policy, your data, or wish to exercise your rights, contact us at:
 
-**FlacronAI, Inc.**
+**Flacron Enterprises LLC** (operator of FlacronAI)
 Email: support@flacronenterprises.com
 Mailing Address: 410 E 95th St, Brooklyn, NY 11212, United States
 
@@ -139,7 +139,7 @@ export default function PrivacyPolicy() {
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Privacy Policy</h1>
             <p className="text-gray-600 text-sm">Last updated: December 31, 2026</p>
             <div className="mt-4 p-4 rounded-xl bg-brand-500/10 border border-brand-500/20">
-              <p className="text-brand-300 text-sm">This Privacy Policy describes how FlacronAI, Inc. ("FlacronAI," "we," "our," or "us") collects, uses, and protects personal information when you use our platform at flacronai.com and related services.</p>
+              <p className="text-brand-300 text-sm">This Privacy Policy describes how Flacron Enterprises LLC, which operates FlacronAI ("FlacronAI," "we," "our," or "us") collects, uses, and protects personal information when you use our platform at flacronai.com and related services.</p>
             </div>
           </div>
 

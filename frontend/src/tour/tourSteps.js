@@ -145,9 +145,9 @@ export function buildTourSteps({ firstName, tier = 'starter', role = 'owner', us
       target: '[data-tour="nav-integrations"]',
       surface: 'sidebar',
       title: 'Integrations',
-      body: paidTeamTier
+      body: (paidTeamTier || tier === 'professional')
         ? 'Connect FlacronAI to your other systems with webhooks and API keys.'
-        : 'Connect FlacronAI to your other systems with webhooks. API access comes with the Agency and Enterprise plans.',
+        : 'Connect FlacronAI to your other systems with webhooks. API access comes with the Professional, Agency and Enterprise plans.',
     });
   }
 

@@ -39,7 +39,7 @@ const STEPS = [
   {
     step: '01',
     title: 'Get Your API Key',
-    desc: 'Sign up for an Agency or Enterprise plan and navigate to Settings > API Keys. Create a named key for your application. The key is shown once — store it securely.',
+    desc: 'Sign up for a Professional, Agency or Enterprise plan and navigate to Settings > API Keys. Create a named key for your application. The key is shown once — store it securely.',
     code: `# Store securely as an environment variable
 export FLACRON_API_KEY="flac_live_xxxxxxxxxxxx"`,
     icon: Key,
@@ -256,7 +256,7 @@ export default function Developers() {
         <motion.div className="max-w-2xl mx-auto text-center"
           initial={{ opacity: 0, y: 30 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
           <h2 className="text-3xl font-bold text-gray-900 mb-4">Ready to Build?</h2>
-          <p className="text-gray-600 mb-8">API-key access is available on Agency and Enterprise plans. Choose the plan that matches your integration needs.</p>
+          <p className="text-gray-600 mb-8">API-key access is available on the Professional, Agency and Enterprise plans. Choose the plan that matches your integration needs.</p>
           <div className="flex flex-wrap gap-4 justify-center">
             <button onClick={() => navigate('/pricing')} className="btn-primary flex items-center gap-2">
               View API Plans <ArrowRight className="w-4 h-4" />
