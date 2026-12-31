@@ -11,7 +11,7 @@ const SECTIONS = [
 
 "Controller" means the Customer (you), who determines the purposes and means of processing Personal Data.
 
-"Processor" means FlacronAI, Inc. ("FlacronAI," "we," or "us"), who processes Personal Data on behalf of the Controller.
+"Processor" means Flacron Enterprises LLC, which operates FlacronAI ("FlacronAI," "we," or "us"), who processes Personal Data on behalf of the Controller.
 
 "Personal Data" means any information relating to an identified or identifiable natural person submitted to the Service, including but not limited to claimant names, property addresses, contact information, and any other data defined as personal data, personal information, or personally identifiable information under applicable Data Protection Laws.
 
@@ -228,7 +228,7 @@ const DataProcessingAgreement = () => {
         >
           <h1 className="text-4xl font-bold text-gray-900 mb-4">Data Processing Agreement</h1>
           <div className="flex items-center gap-4 text-sm text-gray-500 mb-8 pb-8 border-b border-border">
-            <span>Last updated: <strong className="text-gray-600">March 1, 2026</strong></span>
+            <span>Last updated: <strong className="text-gray-600">December 31, 2026</strong></span>
             <span>•</span>
             <span>Effective: <strong className="text-gray-600">March 1, 2026</strong></span>
           </div>

@@ -209,7 +209,7 @@ const Footer = () => {
 
         {/* Bottom bar */}
         <div className="border-t border-white/20 pt-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-white/80 text-sm">© 2026 Flacron Enterprises. All rights reserved.</p>
+          <p className="text-white/80 text-sm">© 2026 Flacron Enterprises LLC. All rights reserved.</p>
         </div>
       </div>
     </footer>

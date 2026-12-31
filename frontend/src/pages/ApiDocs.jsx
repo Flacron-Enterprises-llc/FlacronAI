@@ -379,7 +379,7 @@ const WEBHOOK_MGMT = [
 const QUICK_START_STEPS = [  {
     step: '1',
     title: 'Get Your API Key',
-    description: 'API keys are available on Agency and Enterprise plans. Create one from your dashboard.',
+    description: 'API keys are available on the Professional, Agency and Enterprise plans. Create one from your dashboard.',
     details: [
       'Navigate to your account Settings page',
       'Find the "API Keys" section',
@@ -883,7 +883,7 @@ export default function ApiDocs() {
                 </div>
                 <div className="space-y-4">
                   <div className="card p-5">
-                    <h3 className="text-base font-semibold text-gray-900 mb-3">API Key (recommended for integrations — Agency/Enterprise)</h3>
+                    <h3 className="text-base font-semibold text-gray-900 mb-3">API Key (recommended for integrations — Professional, Agency and Enterprise)</h3>
                     <p className="text-gray-600 text-sm mb-3">Create an API key in Settings. Pass it via the X-API-Key header for server-to-server requests.</p>
                     <CodeBlock code={`X-API-Key: flac_live_xxxxxxxxxxxxxxxxxxxx`} lang="text" />
                     <p className="text-gray-600 text-sm mt-3">Available scopes: <code className="font-mono text-xs">reports:read</code>, <code className="font-mono text-xs">reports:write</code>, <code className="font-mono text-xs">reports:generate</code>, <code className="font-mono text-xs">reports:export</code>, <code className="font-mono text-xs">crm:read</code>, and <code className="font-mono text-xs">crm:write</code>. A missing permission returns <code className="font-mono text-xs">403 API_SCOPE_REQUIRED</code>.</p>
@@ -922,7 +922,7 @@ export default function ApiDocs() {
                   <div className="card p-5">
                     <h3 className="text-lg font-semibold text-gray-900 mb-3">Webhook Management</h3>
                     <p className="text-sm text-gray-600 mb-3">
-                      Manage your webhook endpoints via the API (requires Agency or Enterprise tier for API access):
+                      Manage your webhook endpoints via the API (requires the Professional plan or higher for API access):
                     </p>
                     <div className="space-y-2">
                       {WEBHOOK_MGMT.map((ep, i) => (

@@ -83,3 +83,31 @@ describe('hosting statements match the real deployments', () => {
     }
   });
 });
+
+describe('one legal entity everywhere', () => {
+  it('no page names "FlacronAI, Inc."', () => {
+    for (const p of ['TermsOfService', 'PrivacyPolicy', 'DataProcessingAgreement', 'EnterpriseOnboarding', 'AcceptableUsePolicy', 'Eula']) {
+      expect(read(`../pages/${p}.jsx`), p).not.toMatch(/FlacronAI,? Inc/);
+    }
+    expect(read('../pages/TermsOfService.jsx')).toContain('Flacron Enterprises LLC');
+  });
+  it('terms header does not contradict the 30-day notice clause', () => {
+    const terms = read('../pages/TermsOfService.jsx');
+    expect(terms).toMatch(/at least 30 days before changes take effect/);
+    expect(terms).toMatch(/Material changes take effect 30 days after we give notice/);
+    expect(terms).not.toMatch(/Effective: December 31, 2026/);
+  });
+});
+
+describe('API access tier copy matches the server (config/tiers.js apiAccess: professional+)', () => {
+  it('Settings gates API keys exactly like requireApiAccess', () => {
+    expect(read('../pages/Settings.jsx')).toMatch(/apiAllowed = \['professional', 'agency', 'enterprise'\]\.includes\(tier\) \|\| ibmLinked/);
+  });
+  it('no copy limits API access to Agency/Enterprise', () => {
+    for (const p of ['../pages/FAQs.jsx', '../pages/Developers.jsx', '../pages/ApiDocs.jsx', '../pages/Docs.jsx', '../pages/Settings.jsx', '../pages/TermsOfService.jsx', '../tour/tourSteps.js']) {
+      const src = read(p);
+      expect(src, p).not.toMatch(/API[^\n]{0,60}(on Agency and Enterprise plans|\(Agency and Enterprise plans\)|Agency or Enterprise|— Agency\/Enterprise|Requires Agency)/);
+      expect(src, p).not.toMatch(/Starter and Professional users access FlacronAI through the web application/);
+    }
+  });
+});

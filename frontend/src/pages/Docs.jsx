@@ -52,7 +52,7 @@ const SECTIONS = [
     icon: Code2,
     title: 'API',
     items: [
-      'Create an API key under Settings > API Keys (Agency and Enterprise plans, or any plan linked through IBM Cloud). Send it in the x-api-key header.',
+      'Create an API key under Settings > API Keys (Professional, Agency and Enterprise plans, or any plan linked through IBM Cloud). Send it in the x-api-key header.',
       'The full API reference, OpenAPI file and Postman collection are on the Developers page.',
     ],
     link: { to: '/developers', label: 'Open the API reference' },

@@ -14,7 +14,7 @@ const DEFAULT_BRAND = {
   secondaryColor: '#002A64',
   logoUrl: null,
   headerText: 'Automated Insurance Claim Reports',
-  footerText: '© 2026 FlacronAI, Inc. All rights reserved.',
+  footerText: '© 2026 Flacron Enterprises LLC. All rights reserved.',
   hideFlacronBranding: false,
 };
 

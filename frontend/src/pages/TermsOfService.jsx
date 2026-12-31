@@ -7,7 +7,7 @@ const SECTIONS = [
   {
     id: 'acceptance',
     title: '1. Acceptance of Terms',
-    content: `By accessing or using the FlacronAI platform ("Service") at flacronai.com, you ("User" or "you") agree to be bound by these Terms of Service ("Terms"). These Terms constitute a legally binding agreement between you and FlacronAI, Inc. ("FlacronAI," "Company," "we," or "us"), a corporation incorporated in the State of Florida.
+    content: `By accessing or using the FlacronAI platform ("Service") at flacronai.com, you ("User" or "you") agree to be bound by these Terms of Service ("Terms"). These Terms constitute a legally binding agreement between you and Flacron Enterprises LLC, a limited liability company based in Tampa, Florida, which operates FlacronAI ("FlacronAI," "Company," "we," or "us").
 
 If you are using the Service on behalf of a company or other legal entity, you represent that you have the authority to bind that entity to these Terms. If you do not have such authority, or if you do not agree to these Terms, you must not access or use the Service.
 
@@ -24,7 +24,7 @@ We reserve the right to modify these Terms at any time. We will notify users of 
 - Report export in PDF, DOCX, and HTML formats (plan-dependent)
 - A customer relationship management (CRM) module for client and claim tracking
 - White-label portal configuration for enterprise users
-- A REST API for programmatic integration (Agency and Enterprise plans)
+- A REST API for programmatic integration (Professional, Agency and Enterprise plans)
 
 The Service is provided on an "as-is" and "as-available" basis. FlacronAI does not guarantee that the Service will be uninterrupted, error-free, or that generated content will be free of inaccuracies. Generated reports are automated drafts and require review and verification by qualified human professionals before submission to insurance carriers or courts.`,
   },
@@ -82,13 +82,13 @@ The Service is provided on an "as-is" and "as-available" basis. FlacronAI does n
   {
     id: 'intellectual-property',
     title: '6. Intellectual Property',
-    content: `**FlacronAI's intellectual property:** The Service, including its software, the FLACRON ENGINE, user interface, design, documentation, and trademarks, is owned by FlacronAI, Inc. and protected by applicable intellectual property laws. Nothing in these Terms grants you any right to use FlacronAI's trademarks, logos, or brand elements.
+    content: `**FlacronAI's intellectual property:** The Service, including its software, the FLACRON ENGINE, user interface, design, documentation, and trademarks, is owned by Flacron Enterprises LLC and protected by applicable intellectual property laws. Nothing in these Terms grants you any right to use FlacronAI's trademarks, logos, or brand elements.
 
 **Your content:** You retain all ownership rights to claim data, photos, and other content you submit to the Service ("Your Content"). By submitting content, you grant FlacronAI a limited, non-exclusive, worldwide, royalty-free license to process, store, and use Your Content solely to provide the Service to you.
 
 **Generated reports:** You own the generated reports created from your claim data. FlacronAI does not claim ownership of the output of report generation using your content.
 
-**Restrictions:** The limited license you receive to use the Service does not include the right to sublicense, sell, resell, transfer, assign, or otherwise commercialize the Service or any portion of it, except as explicitly permitted under API terms for Agency and Enterprise plan holders.
+**Restrictions:** The limited license you receive to use the Service does not include the right to sublicense, sell, resell, transfer, assign, or otherwise commercialize the Service or any portion of it, except as explicitly permitted under API terms for plans that include API access.
 
 **Feedback:** Any feedback, suggestions, or ideas you provide to FlacronAI may be used by us without restriction or compensation to you. You waive any claims relating to such feedback.`,
   },
@@ -117,7 +117,7 @@ The Service is provided on an "as-is" and "as-available" basis. FlacronAI does n
   {
     id: 'indemnification',
     title: '9. Indemnification',
-    content: `You agree to indemnify, defend, and hold harmless FlacronAI, Inc., its officers, directors, employees, agents, licensors, and service providers from and against any claims, liabilities, damages, judgments, awards, losses, costs, expenses, or fees (including reasonable attorneys' fees) arising out of or relating to:
+    content: `You agree to indemnify, defend, and hold harmless Flacron Enterprises LLC, its officers, directors, employees, agents, licensors, and service providers from and against any claims, liabilities, damages, judgments, awards, losses, costs, expenses, or fees (including reasonable attorneys' fees) arising out of or relating to:
 
 - Your violation of these Terms.
 - Your use or misuse of the Service.
@@ -158,7 +158,7 @@ export default function TermsOfService() {
         <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }}>
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">Terms of Service</h1>
-            <p className="text-gray-600 text-sm">Last updated: December 31, 2026 · Effective: December 31, 2026</p>
+            <p className="text-gray-600 text-sm">Last updated: December 31, 2026 · Material changes take effect 30 days after we give notice (see Section 1); for new users, these Terms apply from the date you accept them.</p>
             <div className="mt-4 p-4 rounded-xl bg-brand-500/10 border border-brand-500/20">
               <p className="text-brand-300 text-sm">Please read these Terms of Service carefully before using FlacronAI. By creating an account or using any part of the Service, you agree to be bound by these Terms.</p>
             </div>
