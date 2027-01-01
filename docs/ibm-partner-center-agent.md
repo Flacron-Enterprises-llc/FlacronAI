@@ -41,3 +41,24 @@ Listing type **Agent → Native agent**. Partner Center programmatic name **`fla
    The QA account needs Professional+ (Agency+ for the CRM tools) or an IBM-linked instance.
 
 A paid IBM-billed plan (Starter, metering) needs an owner pricing decision and IBM metric approval; not part of this.
+
+## Deploy evidence — 2027-01-01 (PR #54, merge `74cd3a4`)
+
+- GitHub: PR checks green; "Build and Push FlacronAI Backend" (run 53072687386) and "Deploy FlacronAI (Azure + IBM)"
+  (run 53072687367: frontend lint + tests, backend tests, image scan, Azure, IBM) all success.
+- Amplify `d3vae9bcin1ywn` main job 65 for `74cd3a4`: SUCCEED.
+- ECS `flacronai-backend-service`: task definition `flacronai-backend:23`, PRIMARY rollout COMPLETED, running 1/1; all nine
+  `IBM_*` secret references present (from `flacronai/production/ibm`; the new workflow guard reported nothing missing).
+- Live curl results:
+  - `GET https://api.flacronai.com/health` → 200, `version` = `74cd3a4011d81851a021ee1913d1a3b0372df448`, platform aws
+  - `GET /ibm-broker` → 200 `{"ok":true,"name":"flacronai-osb-broker","configured":false}`
+  - `GET /ibm-broker/v2/catalog` without credentials → 401 + `WWW-Authenticate: Basic realm="flacronai-osb-broker"`; with
+    wrong credentials → 401; `PUT /v2/service_instances/x` without credentials → 401
+  - `GET /ibm-broker/v2/catalog` with the real broker credentials → 503 `{"configured":false}` (Partner Center ids still empty)
+  - `GET /api/v1/orchestrate/openapi.json` → 200, 7 paths, server `https://api.flacronai.com/api/v1`, `x-api-key` scheme
+  - `GET /api/v1/reports` with an invalid `x-api-key` → 401 `INVALID_API_KEY`
+  - `https://flacronai.com/docs/ibm-watsonx-orchestrate`, `/docs`, `/eula`, `/status`, `/sitemap.xml` → 200; the sitemap
+    lists the new page; the live bundle serves the `IbmOrchestrateDocs` chunk
+- CloudWatch `/ecs/flacronai-backend`, first ~25 min after the deploy: no `[ibmBroker]`, fatal or unhandled errors. One
+  express-rate-limit `trust proxy` ValidationError at startup; the previous task logged the same one, so it was already there.
+- Not done (needs IBM access): agent package build (`WXO_API_KEY`), Partner Center steps above.
