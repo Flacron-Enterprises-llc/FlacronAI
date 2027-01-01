@@ -62,12 +62,12 @@ const SECTIONS = [
     icon: Bot,
     title: 'FlacronAI Report Agent for IBM watsonx Orchestrate',
     items: [
-      'Add the FlacronAI agent from the IBM Cloud catalog, then open it from your IBM Cloud resource list to link it to your FlacronAI account.',
-      'Create a FlacronAI API key, then in watsonx Orchestrate choose Import tools from OpenAPI and use the FlacronAI tools file.',
-      'The agent can generate a report draft from claim details, check its progress, read it back and export it as PDF, DOCX or HTML. CRM tools (clients and claims) need the Agency plan or above.',
+      'Add the FlacronAI Report Agent from the IBM Cloud catalog, then open it from your IBM Cloud resource list to link it to your FlacronAI account.',
+      'Create a FlacronAI API key and enter it in the agent\'s FlacronAI connection in watsonx Orchestrate (sent as the x-api-key header).',
+      'The agent can draft a report from claim details, check its progress, read it back and export it as PDF, DOCX or HTML. CRM tools (clients and claims) need the Agency plan or above.',
       'You can disconnect the agent at any time by deleting its API key in FlacronAI.',
     ],
-    link: { to: '/developers#ibm-orchestrate', label: 'Step-by-step setup and tool list' },
+    link: { to: '/docs/ibm-watsonx-orchestrate', label: 'Step-by-step setup and tool list' },
   },
   {
     id: 'account',

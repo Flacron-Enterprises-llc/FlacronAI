@@ -60,6 +60,7 @@ const DataProcessingAgreement = lazy(() => import('./pages/DataProcessingAgreeme
 const Subprocessors = lazy(() => import('./pages/Subprocessors.jsx'));
 const Eula = lazy(() => import('./pages/Eula.jsx'));
 const Docs = lazy(() => import('./pages/Docs.jsx'));
+const IbmOrchestrateDocs = lazy(() => import('./pages/IbmOrchestrateDocs.jsx'));
 const Status = lazy(() => import('./pages/Status.jsx'));
 const WhiteLabelPortal = lazy(() => import('./pages/WhiteLabelPortal.jsx'));
 const EnterpriseOnboarding = lazy(() => import('./pages/EnterpriseOnboarding.jsx'));
@@ -156,6 +157,7 @@ const App = () => {
         <Route path="/security" element={<Security />} />
         <Route path="/eula" element={<Eula />} />
         <Route path="/docs" element={<Docs />} />
+        <Route path="/docs/ibm-watsonx-orchestrate" element={<IbmOrchestrateDocs />} />
         <Route path="/status" element={<Status />} />
 
         {/* Protected routes */}

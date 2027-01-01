@@ -23,6 +23,9 @@ const config = () => ({
   brokerUsername: process.env.IBM_BROKER_USERNAME || '',
   brokerPassword: process.env.IBM_BROKER_PASSWORD || '',
   linkSecret: process.env.IBM_LINK_SECRET || '',
+  // Must equal the programmatic name approved in IBM Partner Center.
+  serviceName: process.env.IBM_SERVICE_NAME || 'flacronai-agent',
+  serviceDisplayName: 'FlacronAI Report Agent',
   serviceId: process.env.IBM_SERVICE_ID || '',
   freePlanId: process.env.IBM_FREE_PLAN_ID || '',
   starterPlanId: process.env.IBM_STARTER_PLAN_ID || '',
