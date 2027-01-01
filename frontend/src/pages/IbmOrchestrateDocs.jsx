@@ -12,7 +12,7 @@ const SITE_URL = 'https://flacronai.com';
 const PATH = '/docs/ibm-watsonx-orchestrate';
 const API_URL = 'https://api.flacronai.com';
 
-export const IBM_AGENT_TOOLS = [
+const IBM_AGENT_TOOLS = [
   { name: 'list_reports', scope: 'reports:read', what: 'Lists your most recent reports with their status.' },
   { name: 'get_report', scope: 'reports:read', what: 'Reads one report back, including its drafted sections.' },
   { name: 'get_report_status', scope: 'reports:read', what: 'Tells you whether a report draft has finished generating.' },
