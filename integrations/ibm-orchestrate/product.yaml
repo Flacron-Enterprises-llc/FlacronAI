@@ -1,0 +1,15 @@
+# Product settings for the IBM Partner Center native-agent package. Read by build-package.sh and finalize_package.py.
+# Same layout as the FlacronLead package that passed Partner Center validation (ADK 2.19.1) and the Flacron Intel pilot.
+# Partner Center product: programmatic name `flacronai-agent`, display name "FlacronAI Report Agent"
+# (the broker's /v2/catalog service name must equal the programmatic name; see backend/routes/ibmBroker.js).
+app_id: flacronai                         # Orchestrate connection app id (per-member API key)
+display_name: FlacronAI
+offering: flacronai_agent
+agent: flacronai_agent
+publisher: Flacron Enterprises LLC
+domain: Productivity                      # offering domain; FlacronLead used "Sales". Confirm the accepted value in the validator.
+agent_tags: [Insurance, Inspection reports, Claims, Productivity]
+tool_tags: [Productivity]
+openapi_url: https://api.flacronai.com/api/v1/orchestrate/openapi.json
+connection_description: FlacronAI API key (header x-api-key), created under Settings > API Keys in FlacronAI.
+documentation_link: https://flacronai.com/docs/ibm-watsonx-orchestrate

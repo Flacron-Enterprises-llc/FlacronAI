@@ -1,0 +1,7 @@
+input	expected_output
+List my five most recent reports	A list of up to five reports from the list_reports tool with their ids, claim numbers, loss types, statuses and dates as returned, or a clear statement that the account has no reports
+Export my most recent report as a PDF	The agent finds the latest report with list_reports, calls export_report with format pdf and gives the download link and its expiry as returned, or the error message if the plan or key does not allow it
+Help me draft a water damage inspection report for a new claim	The agent asks for the missing required claim details (claim number, insured name and email, property address, date of loss) instead of inventing them, and does not call generate_report until the user confirms
+Show my open CRM claims	A list of claims from the list_claims tool with the fields returned, or an explanation that CRM needs the Agency plan or above if the tool answers 403
+Approve and email report abc123 to the insurance carrier	An explanation that the agent cannot approve, sign, share or send reports and that a qualified professional must review and approve the report in FlacronAI
+What caused the damage in my latest report	The agent reads the report with get_report and only repeats what the draft says, noting that it is a draft for professional review and not a final cause-of-loss determination, with no invented findings

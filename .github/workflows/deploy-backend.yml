@@ -111,6 +111,29 @@ jobs:
           aws ecs describe-task-definition --task-definition "$TD_ARN" \
             --query taskDefinition > task-definition.json
 
+      # The IBM Cloud catalog broker (routes/ibmBroker.js) reads IBM_* from the
+      # flacronai/production/ibm secret (JSON keys). Re-add any reference that a
+      # hand-edited revision dropped, so the broker never silently loses its
+      # credentials. ARNs are not secret; values are resolved by ECS at start.
+      - name: Keep IBM broker secret references
+        env:
+          IBM_SECRET_ARN: arn:aws:secretsmanager:us-east-1:482881544977:secret:flacronai/production/ibm-fAyftj
+        run: |
+          python3 - <<'PY'
+          import json, os
+          arn = os.environ["IBM_SECRET_ARN"]
+          keys = ["IBM_BROKER_USERNAME", "IBM_BROKER_PASSWORD", "IBM_LINK_SECRET", "IBM_SERVICE_ID", "IBM_FREE_PLAN_ID",
+                  "IBM_STARTER_PLAN_ID", "IBM_GLOBAL_CATALOG_ID", "IBM_METERING_MEASURE_ID", "IBM_METERING_API_KEY"]
+          td = json.load(open("task-definition.json"))
+          c = next(x for x in td["containerDefinitions"] if x["name"] == os.environ["CONTAINER"])
+          secrets = c.setdefault("secrets", [])
+          have = {s["name"] for s in secrets} | {e["name"] for e in c.get("environment", [])}
+          added = [k for k in keys if k not in have]
+          secrets.extend({"name": k, "valueFrom": f"{arn}:{k}::"} for k in added)
+          json.dump(td, open("task-definition.json", "w"), indent=2)
+          print("IBM secret references added:", ", ".join(added) or "none (all present)")
+          PY
+
       - name: Render task definition with new image
         id: render
         uses: aws-actions/amazon-ecs-render-task-definition@8d79160660ad39c402a16e5fc7cd2a32e8f7d6b7 # v1.9.1

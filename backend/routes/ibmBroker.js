@@ -13,16 +13,28 @@ const createIbmBrokerRouter = ({ getDb = getFirestore } = {}) => {
 
   router.get('/', (req, res) => res.json({ ok: true, name: 'flacronai-osb-broker', configured: ibm.isBrokerConfigured() }));
 
+  // Order matters for IBM's broker validation: wrong or missing credentials are
+  // always 401 once credentials exist, and only an authenticated caller learns
+  // that the Partner Center ids are still empty (503).
   router.use('/v2', (req, res, next) => {
     const c = ibm.config();
-    if (!ibm.isBrokerConfigured()) {
-      return res.status(503).json({ description: 'Broker is not configured' });
+    if (!c.brokerUsername || !c.brokerPassword) {
+      return res.status(503).json({ description: 'Broker is not configured', configured: false });
     }
     const [scheme, encoded] = String(req.headers.authorization || '').split(' ');
-    const [user, ...rest] = scheme === 'Basic' && encoded ? Buffer.from(encoded, 'base64').toString('utf8').split(':') : [];
-    if (!user || !ibm.safeEqual(user, c.brokerUsername) || !ibm.safeEqual(rest.join(':'), c.brokerPassword)) {
+    const decoded = scheme === 'Basic' && encoded ? Buffer.from(encoded, 'base64').toString('utf8') : '';
+    const i = decoded.indexOf(':');
+    const user = i >= 0 ? decoded.slice(0, i) : '';
+    const pass = i >= 0 ? decoded.slice(i + 1) : '';
+    // Evaluate both comparisons so timing does not reveal which half was wrong.
+    const okUser = ibm.safeEqual(user, c.brokerUsername);
+    const okPass = ibm.safeEqual(pass, c.brokerPassword);
+    if (!user || !okUser || !okPass) {
       res.set('WWW-Authenticate', 'Basic realm="flacronai-osb-broker"');
       return res.status(401).json({ description: 'Invalid broker credentials' });
+    }
+    if (!ibm.isBrokerConfigured()) {
+      return res.status(503).json({ description: 'Broker is not configured', configured: false });
     }
     return next();
   });
@@ -35,10 +47,11 @@ const createIbmBrokerRouter = ({ getDb = getFirestore } = {}) => {
     res.json({
       services: [{
         id: c.serviceId,
-        name: 'flacronai-agent',
+        name: c.serviceName,
         description: 'Super Intelligence agent that generates insurance and property inspection reports, exports them and manages CRM clients and claims.',
         bindable: true,
         plan_updateable: false,
+        metadata: { displayName: c.serviceDisplayName },
         plans,
       }],
     });

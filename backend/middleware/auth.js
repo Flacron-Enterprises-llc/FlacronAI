@@ -553,7 +553,7 @@ const requireApiAccess = (req, res, next) => {
   if (!tier.apiAccess && !ibmLinked) {
     return res.status(403).json({
       success: false,
-      error: 'API access requires Agency or Enterprise tier',
+      error: 'API access requires the Professional, Agency or Enterprise plan',
       code: 'API_ACCESS_DENIED',
     });
   }

@@ -1,0 +1,16 @@
+# Per-member API-key connection: each user brings their own FlacronAI API key, so every call is scoped to that
+# user's reports and CRM records (the API enforces plan, scopes and quotas server-side).
+spec_version: v1
+kind: connection
+app_id: flacronai
+environments:
+  draft:
+    kind: api_key
+    type: member
+    server_url: https://api.flacronai.com
+    name: x-api-key
+  live:
+    kind: api_key
+    type: member
+    server_url: https://api.flacronai.com
+    name: x-api-key

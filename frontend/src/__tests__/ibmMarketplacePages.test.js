@@ -126,3 +126,35 @@ describe('one company address (Brooklyn, NY) and New York governing law', () => 
     expect(terms).toContain('the laws of the State of New York');
   });
 });
+
+describe('IBM watsonx Orchestrate agent docs page (Partner Center documentation URL)', () => {
+  const PATH = '/docs/ibm-watsonx-orchestrate';
+  const src = read('../pages/IbmOrchestrateDocs.jsx');
+  const toolsPy = read('../../../integrations/ibm-orchestrate/tools/flacronai_tools.py');
+  const agentYaml = read('../../../integrations/ibm-orchestrate/agents/flacronai_agent.yaml');
+
+  it('is routed publicly, in the sitemap, linked from /docs and crawlable', () => {
+    expect(app).toMatch(new RegExp(`<Route path="${PATH}" element=\\{<(?!ProtectedRoute)`));
+    expect(sitemap).toContain(`<loc>https://flacronai.com${PATH}</loc>`);
+    expect(read('../pages/Docs.jsx')).toContain(`to: '${PATH}'`);
+    const disallowed = [...robots.matchAll(/^Disallow:\s*(\S+)/gm)].map((m) => m[1]);
+    expect(disallowed.some((d) => PATH === d || PATH.startsWith(d + '/'))).toBe(false);
+  });
+
+  it('has its own title (<= 60 chars), description, canonical path, one h1 and breadcrumb JSON-LD', () => {
+    const title = src.match(/title="([^"]+)"/)[1];
+    expect(title.length).toBeLessThanOrEqual(60);
+    expect(src).toMatch(/description="[^"]{120,160}"/);
+    expect(src).toContain("const PATH = '/docs/ibm-watsonx-orchestrate'");
+    expect(src).toContain('path={PATH}');
+    expect(src.match(/<h1[\s>]/g)).toHaveLength(1);
+    expect(src).toContain("'@type': 'BreadcrumbList'");
+  });
+
+  it('lists exactly the tools the agent package ships', () => {
+    const pyTools = [...toolsPy.matchAll(/^def (\w+)\(/gm)].map((m) => m[1]).filter((n) => !n.startsWith('_')).sort();
+    const docTools = [...src.matchAll(/name: '([a-z]+_[a-z_]+)'/g)].map((m) => m[1]).sort();
+    expect(docTools).toEqual(pyTools);
+    for (const t of pyTools) expect(agentYaml).toContain(t);
+  });
+});

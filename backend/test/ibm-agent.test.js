@@ -141,3 +141,69 @@ test('API key management is open to IBM-linked users on any tier, still closed o
   assert.equal(run({ tier: 'starter', ibmInstanceId: 'i', ibmStatus: 'deprovisioned' }).status, 403);
   assert.equal(run({ tier: 'starter', ibmInstanceId: 'i', ibmStatus: 'active' }).next, true);
 });
+
+const withEnv = async (overrides, fn) => {
+  const saved = Object.fromEntries(Object.keys(overrides).map((k) => [k, process.env[k]]));
+  for (const [k, v] of Object.entries(overrides)) process.env[k] = v;
+  try { await fn(); } finally {
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+};
+
+test('catalog service name is the Partner Center programmatic name', async () => {
+  await withBroker(async (call) => {
+    const { body } = await call('GET', '/v2/catalog');
+    assert.equal(body.services[0].name, 'flacronai-agent');
+    assert.equal(body.services[0].id, 'svc-1');
+    assert.equal(body.services[0].metadata.displayName, 'FlacronAI Report Agent');
+    assert.equal(body.services[0].bindable, true);
+  });
+});
+
+test('while Partner Center ids are empty: health says configured:false, no creds is 401, valid creds is 503', async () => {
+  await withEnv({ IBM_SERVICE_ID: '', IBM_FREE_PLAN_ID: '', IBM_STARTER_PLAN_ID: '' }, async () => {
+    await withBroker(async (call) => {
+      const health = await call('GET', '', null, null);
+      assert.equal(health.status, 200);
+      assert.equal(health.body.configured, false);
+      assert.equal((await call('GET', '/v2/catalog', null, null)).status, 401);
+      assert.equal((await call('GET', '/v2/catalog', null, basic('broker-user', 'nope'))).status, 401);
+      const unconfigured = await call('GET', '/v2/catalog');
+      assert.equal(unconfigured.status, 503);
+      assert.equal(unconfigured.body.configured, false);
+      assert.equal((await call('PUT', '/v2/service_instances/inst-1', { service_id: '', plan_id: '' })).status, 503);
+    });
+  });
+});
+
+test('without broker credentials every OSB call is 503 and nothing is written', async () => {
+  await withEnv({ IBM_BROKER_USERNAME: '', IBM_BROKER_PASSWORD: '' }, async () => {
+    await withBroker(async (call) => {
+      assert.equal((await call('GET', '/v2/catalog', null, basic('', ''))).status, 503);
+      assert.equal((await call('PUT', '/v2/service_instances/inst-1', { service_id: 'svc-1', plan_id: 'plan-free' }, basic(':', ''))).status, 503);
+    });
+  });
+  assert.equal((await db.collection('ibmInstances').doc('inst-1').get()).exists, false);
+});
+
+test('a password containing ":" is accepted; a user-only header is rejected', async () => {
+  await withEnv({ IBM_BROKER_PASSWORD: 'pa:ss' }, async () => {
+    await withBroker(async (call) => {
+      assert.equal((await call('GET', '/v2/catalog', null, basic('broker-user', 'pa:ss'))).status, 200);
+      assert.equal((await call('GET', '/v2/catalog', null, `Basic ${Buffer.from('broker-user').toString('base64')}`)).status, 401);
+    });
+  });
+});
+
+test('one IBM instance cannot be linked to two FlacronAI users (tenant isolation)', async () => {
+  await withBroker(async (call) => {
+    await call('PUT', '/v2/service_instances/inst-a', { service_id: 'svc-1', plan_id: 'plan-free' });
+    await call('PUT', '/v2/service_instances/inst-b', { service_id: 'svc-1', plan_id: 'plan-free' });
+  });
+  assert.equal((await ibm.linkInstanceToUser(db, { instanceId: 'inst-a', sig: ibm.signInstance('inst-a'), uid: 'u1' })).ok, true);
+  // u2 cannot claim u1's instance, even with a valid signature for it.
+  assert.equal((await ibm.linkInstanceToUser(db, { instanceId: 'inst-a', sig: ibm.signInstance('inst-a'), uid: 'u2' })).status, 409);
+  // a signature for one instance does not open another.
+  assert.equal((await ibm.linkInstanceToUser(db, { instanceId: 'inst-b', sig: ibm.signInstance('inst-a'), uid: 'u2' })).status, 403);
+  assert.equal((await db.collection('users').doc('u2').get()).exists, false);
+});
